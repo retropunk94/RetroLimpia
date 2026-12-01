@@ -86,6 +86,11 @@ document.addEventListener('click', async (e) => {
     case 'cancel': return cancelTask();
     case 'arranqueOrden': S.settings = await rl.setSettings({ arranqueOrden: t.dataset.orden }); return render();
     case 'drvTodos': S.drvTodos = !S.drvTodos; return render();
+    case 'drvFuentes': {
+      const destino = document.getElementById('drv-wu') || document.getElementById('drv-fuentes');
+      if (destino) return destino.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return toast(L('Búscalo en la web oficial del fabricante de tu PC o de tu placa base.', 'Look for it on the official website of your PC or motherboard maker.'));
+    }
     case 'wgSolosReset':
       S.settings = await rl.setSettings({ wgSolos: {}, wgOk: {}, wgNoAplica: {} });
       if (S.updates) { S.updates.apps = [...S.updates.apps, ...(S.updates.solos || [])]; S.updates.solos = []; }

@@ -38,7 +38,8 @@ function buildFindings() {
   // Hardware
   for (const a of hardwareAdvice(S.hardware)) add({ id: 'hw' + f.length, nivel: a.nivel, titulo: a.t, detalle: '', accion: null, ir: 'hardware' });
   // Drivers con problemas
-  const prob = (S.drivers?.problemas || []).filter((p) => p.codigo !== 45);
+  const prob = pnpArreglables(), faltan = (S.drivers?.problemas || []).filter(sinDriver);
+  if (faltan.length) add({ id: 'sindriver', nivel: 'importante', titulo: L(`${faltan.length} dispositivo(s) sin driver`, `${faltan.length} device(s) without a driver`), detalle: faltan.map((p) => p.dispositivo).join(', ') + ' · ' + L('Instala su driver desde Windows Update o la web oficial de tu marca (en la sección Drivers).', 'Install its driver from Windows Update or your brand\'s official website (in the Drivers section).'), accion: null, ir: 'drivers' });
   if (prob.length) add({ id: 'pnp', nivel: 'importante', titulo: L(`${prob.length} dispositivo(s) no funcionan bien`, `${prob.length} device(s) are not working properly`), detalle: prob.map((p) => p.dispositivo).join(', ') + ' · ' + L('Se intentará arreglarlos (apagar y encender, reinstalar su driver).', 'Will try to fix them (turn off and on, reinstall their driver).'), accion: 'pnp', ir: 'drivers' });
   // Actualizaciones
   const wu = S.updates?.windows || [];

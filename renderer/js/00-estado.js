@@ -106,6 +106,10 @@ const PNP_CODES = {
   39: ['Su driver falta o está dañado.', 'Driver missing or corrupted.'], 43: ['Windows lo detuvo porque reportó fallos.', 'Windows stopped it because it reported problems.'],
   52: ['Windows no pudo verificar la firma de su driver.', 'Windows could not verify its driver signature.']
 };
+// Código 28: no tiene driver. Reiniciarlo no sirve: hay que instalar el suyo (Windows Update o la marca).
+// Código 45: desconectado ahora mismo, no es un problema.
+const sinDriver = (p) => p.codigo === 28;
+const pnpArreglables = () => (S.drivers?.problemas || []).filter((p) => p.codigo !== 45 && !sinDriver(p));
 const GPU_LINKS = {
   nvidia: ['NVIDIA App', 'https://www.nvidia.com/es-la/software/nvidia-app/'],
   amd: ['AMD Software: Adrenalin', 'https://www.amd.com/es/support/download/drivers.html'],

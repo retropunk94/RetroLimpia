@@ -2,6 +2,22 @@
   "_info": "Notas de cada versión. Se muestran en RetroLimpia después de actualizarse y en la página de la versión en GitHub. REGLA: cada versión nueva añade aquí sus notas, en palabras sencillas.",
   "versiones": [
     {
+      "version": "4.0.13",
+      "fecha": "2026-12-01",
+      "es": [
+        "Drivers: los dispositivos que no tienen driver (lo típico después de formatear) ya no muestran \"Intentar arreglar\", que no servía de nada en su caso. Ahora te dicen que les falta su driver y un botón te lleva a dónde conseguirlo: Windows Update o la web oficial de tu marca. Si no reconocemos la marca de tu PC, te mostramos la web del chipset de tu procesador (AMD o Intel).",
+        "\"Arreglar todo\" ya no pierde tiempo intentando arreglar dispositivos sin driver.",
+        "Mejor diagnóstico de los cierres inesperados: si RetroLimpia se cierra de golpe, al volver a abrirlo apunta cuándo dio la última señal de vida, qué estaba haciendo y si Windows registró algún error. Todo se queda en tu PC y solo viaja si tú mandas un reporte. Así podremos dar con la causa de los cierres que nos han reportado.",
+        "Gracias a quienes mandaron sus reportes estos días 💜"
+      ],
+      "en": [
+        "Drivers: devices without a driver (typical after a fresh install) no longer show \"Try to fix\", which did nothing for them. Now they tell you their driver is missing and a button takes you where to get it: Windows Update or your brand's official website. If we don't recognize your PC brand, we show your processor's chipset website (AMD or Intel).",
+        "\"Fix everything\" no longer wastes time trying to fix devices without a driver.",
+        "Better diagnosis of unexpected closes: if RetroLimpia closes suddenly, when you open it again it notes when it was last alive, what it was doing and whether Windows logged an error. Everything stays on your PC and is only sent if you send a report. This will help us find the cause of the closes you reported.",
+        "Thanks to everyone who sent reports these days 💜"
+      ]
+    },
+    {
       "version": "4.0.12",
       "fecha": "2026-11-24",
       "es": [

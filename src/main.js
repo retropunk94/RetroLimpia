@@ -12,6 +12,8 @@ const pkg = require('../package.json');
 // Errores no previstos del proceso principal: se apuntan (diagnostico.log) en vez de perderse
 process.on('uncaughtException', (e) => { try { diag('Error no previsto: ' + String(e && e.stack || e).slice(0, 400)); } catch {} });
 process.on('unhandledRejection', (e) => { try { diag('Promesa sin control: ' + String(e && e.stack || e).slice(0, 300)); } catch {} });
+// Si el programa se cae, Electron deja un informe de fallo SOLO en este PC (no se envía a ningún sitio)
+try { require('electron').crashReporter.start({ uploadToServer: false }); } catch {}
 
 const DEMO = process.argv.includes('--demo') || process.platform !== 'win32';
 const BACKGROUND = process.argv.includes('--background');   // arrancado con Windows: sin ventana
@@ -285,9 +287,12 @@ if (!app.requestSingleInstanceLock()) {
       if (!tras && fs.existsSync(sesionFlag())) {
         const marca = fs.statSync(sesionFlag()).mtimeMs, arranquePC = Date.now() - os.uptime() * 1000;
         cierreRaro = arranquePC < marca;   // el PC no se reinició desde entonces: sí fue un cierre del programa
+        if (cierreRaro) sesionAnterior = leerSesion();
       }
       if (tras) diag('Reabierto después de actualizar');
-      fs.writeFileSync(sesionFlag(), String(Date.now()));
+      fs.writeFileSync(sesionFlag(), '');
+      latido();
+      setInterval(latido, 5 * 60 * 1000);
     } catch {}
     // Al apagar o reiniciar Windows se quita la marca: no cuenta como cierre inesperado
     try { require('electron').powerMonitor.on('shutdown', () => { diag('Windows se apaga o reinicia'); try { fs.unlinkSync(sesionFlag()); } catch {} }); } catch {}
@@ -298,6 +303,7 @@ if (!app.requestSingleInstanceLock()) {
       pm.on('resume', () => diag('El PC vuelve de la suspensión'));
     } catch {}
     diag('Abierto v' + pkg.version + ' (proceso ' + process.pid + (BACKGROUND ? ', en segundo plano' : '') + ')' + (cierreRaro ? ' · la vez anterior se cerró de golpe' : ''));
+    if (cierreRaro) { try { pistasCierre(sesionAnterior); } catch {} }
     const paso = (nombre, fn) => { try { return fn(); } catch (e) { updLog('Arranque, fallo en ' + nombre + ': ' + (e && e.stack || e)); } };
     paso('disco', () => revisarDisco());
     paso('motor', () => engine.init({ ligero: ligeroActivo(), demo: DEMO, scriptsDir: app.isPackaged ? path.join(process.resourcesPath, 'scripts') : path.join(__dirname, '..', 'scripts') }));
@@ -549,8 +555,43 @@ function initUpdater() {
 // ---------- Reportar un problema ----------
 // Nada se envía solo: la persona ve lo que se manda y pulsa Enviar.
 // El reporte va a un intermediario (Cloudflare) que lo pasa a un canal privado de Discord.
-let cierreRaro = false;
+let cierreRaro = false, sesionAnterior = null;
 function sesionFlag() { return path.join(app.getPath('userData'), 'sesion.abierta'); }
+// ---------- Cierres de golpe: pistas para saber por qué ----------
+// Latido cada 5 min en la marca de sesión: cuándo seguía vivo por última vez y qué hacía.
+// Solo se escribe si la marca existe: al cerrar bien (o apagar Windows) se borra y no debe volver.
+function latido() {
+  try { if (fs.existsSync(sesionFlag())) fs.writeFileSync(sesionFlag(), JSON.stringify({ t: Date.now(), hace: queHace(), juego: !!juegoEstado() })); } catch {}
+}
+function leerSesion() {
+  try { const j = JSON.parse(fs.readFileSync(sesionFlag(), 'utf8')); return typeof j === 'number' ? { t: j } : j; } catch { return null; }
+}
+const hora = (t) => new Date(t).toISOString().replace('T', ' ').slice(0, 19);
+// Informes de fallo de Electron (solo en este PC, no se envían): si hay uno nuevo, el programa se cayó solo.
+// Se guardan los 5 más recientes para no llenar el disco.
+function informesFallo(desde) {
+  const dmps = [];
+  const mirar = (dir, nivel) => { try { for (const n of fs.readdirSync(dir)) { const p = path.join(dir, n), st = fs.statSync(p); if (st.isDirectory() && nivel < 2) mirar(p, nivel + 1); else if (n.endsWith('.dmp')) dmps.push({ p, t: st.mtimeMs, kb: Math.round(st.size / 1024) }); } } catch {} };
+  mirar(app.getPath('crashDumps'), 0);
+  dmps.sort((a, b) => b.t - a.t);
+  for (const d of dmps.slice(5)) { try { fs.unlinkSync(d.p); } catch {} }
+  return dmps.filter((d) => d.t > desde).map((d) => hora(d.t) + ' · ' + d.kb + ' KB');
+}
+// Errores de RetroLimpia que Windows apuntó en su registro (Error de aplicación / no responde) desde la última señal de vida
+function erroresWindows(desde) {
+  const ps = `[Console]::OutputEncoding=[Text.Encoding]::UTF8;$d=[DateTimeOffset]::FromUnixTimeMilliseconds(${Math.floor(desde) || 0}).LocalDateTime;` +
+    `Get-WinEvent -FilterHashtable @{LogName='Application';Id=1000,1002;StartTime=$d} -MaxEvents 50 -ErrorAction SilentlyContinue |` +
+    ` Where-Object { $_.Message -match 'RetroLimpia' } | Select-Object -First 3 |` +
+    ` ForEach-Object { $_.TimeCreated.ToString('yyyy-MM-dd HH:mm') + ' (' + $_.Id + ') ' + ((($_.Message -split '\\r?\\n') | Select-Object -First 4) -join ' ') }`;
+  return new Promise((ok) => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { windowsHide: true, timeout: 30000 }, (err, out) => ok(String(out || '').trim().slice(0, 900))));
+}
+function pistasCierre(ses) {
+  const desde = (ses && Number(ses.t)) || 0;
+  if (desde) diag('Última señal de vida: ' + hora(desde) + ' · hacía: ' + (ses.hace || '?') + (ses.juego ? ' · con el Modo Juego activo' : ''));
+  const dmps = informesFallo(desde);
+  diag(dmps.length ? 'Informe de fallo de Electron: ' + dmps.join(', ') + ' (el programa se cayó solo)' : 'Sin informe de fallo: lo cerró algo de fuera (Administrador de tareas, un antivirus, falta de memoria...)');
+  if (!DEMO) setTimeout(() => erroresWindows(desde).then((t) => diag('Registro de Windows: ' + (t || 'sin errores de RetroLimpia'))), 20000);
+}
 function marcaActualizando() { return path.join(app.getPath('userData'), 'actualizando'); }
 function anonimizar(txt) {
   let t = String(txt || '');
@@ -586,7 +627,7 @@ ipcMain.handle('rl:report:prepare', async () => {
   if (upd) partes.push('\n===== actualizador.log (últimas líneas) =====\n' + upd);
   const rl = cola(path.join(app.getPath('userData'), 'relanzar.log'), 30);
   if (rl) partes.push('\n===== relanzar.log (reapertura tras actualizar) =====\n' + rl);
-  const dg = cola(path.join(app.getPath('userData'), 'diagnostico.log'), 40);
+  const dg = cola(path.join(app.getPath('userData'), 'diagnostico.log'), 50);
   if (dg) partes.push('\n===== diagnostico.log (cuelgues y pasos lentos) =====\n' + dg);
   if (enMarcha.size) partes.push('En marcha ahora: ' + queHace());
   try {

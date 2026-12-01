@@ -220,7 +220,7 @@ async function fixAll() {
             st.extra = L(`${ok} de ${r.resultados.length} instaladas`, `${ok} of ${r.resultados.length} installed`);
             if (r.reinicio) S.needsReboot = true;
           } else if (st.id === 'pnp') {
-            const lista = (S.drivers?.problemas || []).filter((p) => p.codigo !== 45);
+            const lista = pnpArreglables();
             let bien = 0; const notas = [];
             for (const p of lista) {
               if (S.cancelRequested) break;

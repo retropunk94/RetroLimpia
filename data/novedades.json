@@ -2,6 +2,22 @@
   "_info": "Notas de cada versión. Se muestran en RetroLimpia después de actualizarse y en la página de la versión en GitHub. REGLA: cada versión nueva añade aquí sus notas, en palabras sencillas.",
   "versiones": [
     {
+      "version": "4.0.14",
+      "fecha": "2026-12-03",
+      "es": [
+        "Desinstalar: arreglado el error \"Caracteres no válidos en la ruta de acceso\" con programas antiguos de InstallShield (por ejemplo honestech TVR). Ahora su asistente se abre bien.",
+        "Desinstalar: con algunos programas (por ejemplo PyCharm) el desinstalador silencioso tarda un momento en arrancar, sobre todo en PCs lentos. RetroLimpia ya lo espera, en vez de abrir el asistente mientras el programa ya se estaba quitando.",
+        "Se acabaron los avisos falsos de \"se cerró de forma inesperada\" al apagar el PC: con el inicio rápido de Windows, apagar parecía un cierre de golpe. Ahora RetroLimpia consulta a Windows si el PC se apagó o reinició antes de avisarte.",
+        "Gracias a quienes mandaron sus reportes: con el diagnóstico nuevo de la 4.0.13 pudimos encontrar estos fallos 💜"
+      ],
+      "en": [
+        "Uninstall: fixed the \"Illegal characters in path\" error with old InstallShield programs (for example honestech TVR). Their wizard now opens properly.",
+        "Uninstall: with some programs (for example PyCharm) the silent uninstaller takes a moment to start, especially on slow PCs. RetroLimpia now waits for it instead of opening the wizard while the program was already being removed.",
+        "No more false \"it closed unexpectedly\" warnings after shutting down the PC: with Windows fast startup, shutting down looked like a crash. RetroLimpia now asks Windows whether the PC was shut down or restarted before warning you.",
+        "Thanks to everyone who sent reports: with the new 4.0.13 diagnostics we could find these bugs 💜"
+      ]
+    },
+    {
       "version": "4.0.13",
       "fecha": "2026-12-01",
       "es": [

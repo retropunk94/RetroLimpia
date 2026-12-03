@@ -286,8 +286,16 @@ if (!app.requestSingleInstanceLock()) {
       try { tras = Date.now() - fs.statSync(marcaActualizando()).mtimeMs < 15 * 60 * 1000; fs.unlinkSync(marcaActualizando()); } catch { /* no hubo actualización */ }
       if (!tras && fs.existsSync(sesionFlag())) {
         const marca = fs.statSync(sesionFlag()).mtimeMs, arranquePC = Date.now() - os.uptime() * 1000;
-        cierreRaro = arranquePC < marca;   // el PC no se reinició desde entonces: sí fue un cierre del programa
-        if (cierreRaro) sesionAnterior = leerSesion();
+        // El PC no se reinició desde entonces... salvo con el "inicio rápido" de Windows, que al apagar
+        // no reinicia ese contador: lo confirma el registro de Windows (apagados y arranques) antes de darlo por fallo
+        if (arranquePC < marca) {
+          sesionAnterior = leerSesion();
+          cierreRaro = true;
+          cierreConfirmado = apagadoDesde(marca).then((apagado) => {
+            if (apagado) { cierreRaro = false; diag('La vez anterior no fue un cierre de RetroLimpia: ' + apagado); }
+            else { diag('La vez anterior se cerró de golpe'); try { pistasCierre(sesionAnterior); } catch {} }
+          });
+        }
       }
       if (tras) diag('Reabierto después de actualizar');
       fs.writeFileSync(sesionFlag(), '');
@@ -302,8 +310,7 @@ if (!app.requestSingleInstanceLock()) {
       pm.on('suspend', () => diag('El PC se suspende · en marcha: ' + queHace()));
       pm.on('resume', () => diag('El PC vuelve de la suspensión'));
     } catch {}
-    diag('Abierto v' + pkg.version + ' (proceso ' + process.pid + (BACKGROUND ? ', en segundo plano' : '') + ')' + (cierreRaro ? ' · la vez anterior se cerró de golpe' : ''));
-    if (cierreRaro) { try { pistasCierre(sesionAnterior); } catch {} }
+    diag('Abierto v' + pkg.version + ' (proceso ' + process.pid + (BACKGROUND ? ', en segundo plano' : '') + ')');
     const paso = (nombre, fn) => { try { return fn(); } catch (e) { updLog('Arranque, fallo en ' + nombre + ': ' + (e && e.stack || e)); } };
     paso('disco', () => revisarDisco());
     paso('motor', () => engine.init({ ligero: ligeroActivo(), demo: DEMO, scriptsDir: app.isPackaged ? path.join(process.resourcesPath, 'scripts') : path.join(__dirname, '..', 'scripts') }));
@@ -392,7 +399,7 @@ ipcMain.handle('rl:info', async () => ({
   paypal: pkg.retrolimpia.paypal || '',
   discord: pkg.retrolimpia.discord || '',
   reportes: !!pkg.retrolimpia.reportes,
-  cierreRaro: cierreRaro,
+  cierreRaro: await cierreRaroFinal(),
   juegoActivo: !DEMO && fs.existsSync(path.join(process.env.ProgramData || 'C:\\ProgramData', 'RetroLimpia', 'modojuego-estado.json')),
   equipoLimitado: equipoLimitado(),
   discoLento,
@@ -555,7 +562,9 @@ function initUpdater() {
 // ---------- Reportar un problema ----------
 // Nada se envía solo: la persona ve lo que se manda y pulsa Enviar.
 // El reporte va a un intermediario (Cloudflare) que lo pasa a un canal privado de Discord.
-let cierreRaro = false, sesionAnterior = null;
+let cierreRaro = false, sesionAnterior = null, cierreConfirmado = Promise.resolve();
+// Hasta que se confirma (unos segundos como mucho), quien pregunte por el cierre raro espera la respuesta buena
+const cierreRaroFinal = () => Promise.race([cierreConfirmado, new Promise((ok) => setTimeout(ok, 8000))]).then(() => cierreRaro);
 function sesionFlag() { return path.join(app.getPath('userData'), 'sesion.abierta'); }
 // ---------- Cierres de golpe: pistas para saber por qué ----------
 // Latido cada 5 min en la marca de sesión: cuándo seguía vivo por última vez y qué hacía.
@@ -577,20 +586,36 @@ function informesFallo(desde) {
   for (const d of dmps.slice(5)) { try { fs.unlinkSync(d.p); } catch {} }
   return dmps.filter((d) => d.t > desde).map((d) => hora(d.t) + ' · ' + d.kb + ' KB');
 }
+// Consulta corta al registro de eventos de Windows (texto en UTF-8 para que lleguen bien los acentos)
+function consultaWindows(ps) {
+  if (DEMO || process.platform !== 'win32') return Promise.resolve('');
+  return new Promise((ok) => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '[Console]::OutputEncoding=[Text.Encoding]::UTF8;' + ps],
+    { windowsHide: true, timeout: 30000 }, (err, out) => ok(String(out || '').trim().slice(0, 900))));
+}
+const desdePs = (ms) => `$d=[DateTimeOffset]::FromUnixTimeMilliseconds(${Math.floor(ms) || 0}).LocalDateTime;`;
 // Errores de RetroLimpia que Windows apuntó en su registro (Error de aplicación / no responde) desde la última señal de vida
 function erroresWindows(desde) {
-  const ps = `[Console]::OutputEncoding=[Text.Encoding]::UTF8;$d=[DateTimeOffset]::FromUnixTimeMilliseconds(${Math.floor(desde) || 0}).LocalDateTime;` +
+  return consultaWindows(desdePs(desde) +
     `Get-WinEvent -FilterHashtable @{LogName='Application';Id=1000,1002;StartTime=$d} -MaxEvents 50 -ErrorAction SilentlyContinue |` +
     ` Where-Object { $_.Message -match 'RetroLimpia' } | Select-Object -First 3 |` +
-    ` ForEach-Object { $_.TimeCreated.ToString('yyyy-MM-dd HH:mm') + ' (' + $_.Id + ') ' + ((($_.Message -split '\\r?\\n') | Select-Object -First 4) -join ' ') }`;
-  return new Promise((ok) => execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], { windowsHide: true, timeout: 30000 }, (err, out) => ok(String(out || '').trim().slice(0, 900))));
+    ` ForEach-Object { $_.TimeCreated.ToString('yyyy-MM-dd HH:mm') + ' (' + $_.Id + ') ' + ((($_.Message -split '\\r?\\n') | Select-Object -First 4) -join ' ') }`);
+}
+// ¿Se apagó, reinició o arrancó Windows desde la última señal de vida? (arranque, apagado pedido, apagado limpio,
+// apagado inesperado o corte de luz). Con el inicio rápido el contador de tiempo encendido no se reinicia, pero esto sí queda.
+const APAGADOS = { 27: 'Windows arrancó de nuevo', 1074: 'Windows se apagó o reinició', 6006: 'Windows se apagó', 6008: 'el PC se apagó sin avisar', 41: 'el PC se apagó sin avisar (corte de luz o botón de encendido)' };
+function apagadoDesde(desde) {
+  return consultaWindows(desdePs(desde) +
+    `Get-WinEvent -FilterHashtable @(@{LogName='System';ProviderName='Microsoft-Windows-Kernel-Boot';Id=27;StartTime=$d},` +
+    `@{LogName='System';Id=1074,6006,6008;StartTime=$d},@{LogName='System';ProviderName='Microsoft-Windows-Kernel-Power';Id=41;StartTime=$d})` +
+    ` -ErrorAction SilentlyContinue | Sort-Object TimeCreated | Select-Object -First 1 | ForEach-Object { [string]$_.Id + ' ' + $_.TimeCreated.ToString('yyyy-MM-dd HH:mm') }`)
+    .then((t) => { const m = /^(\d+) (.+)$/.exec(t); return m ? (APAGADOS[m[1]] || 'Windows se apagó') + ' (' + m[2] + ')' : ''; });
 }
 function pistasCierre(ses) {
   const desde = (ses && Number(ses.t)) || 0;
   if (desde) diag('Última señal de vida: ' + hora(desde) + ' · hacía: ' + (ses.hace || '?') + (ses.juego ? ' · con el Modo Juego activo' : ''));
   const dmps = informesFallo(desde);
   diag(dmps.length ? 'Informe de fallo de Electron: ' + dmps.join(', ') + ' (el programa se cayó solo)' : 'Sin informe de fallo: lo cerró algo de fuera (Administrador de tareas, un antivirus, falta de memoria...)');
-  if (!DEMO) setTimeout(() => erroresWindows(desde).then((t) => diag('Registro de Windows: ' + (t || 'sin errores de RetroLimpia'))), 20000);
+  if (!DEMO) erroresWindows(desde).then((t) => diag('Registro de Windows: ' + (t || 'sin errores de RetroLimpia')));
 }
 function marcaActualizando() { return path.join(app.getPath('userData'), 'actualizando'); }
 function anonimizar(txt) {
@@ -617,6 +642,7 @@ function datosEquipo() {
   return (c[0] ? c[0].model.trim() + ' · ' + c.length + ' hilos' : 'CPU ?') + ' · RAM ' + Math.round(os.totalmem() / 1073741824) + ' GB';
 }
 ipcMain.handle('rl:report:prepare', async () => {
+  await cierreRaroFinal();
   const partes = [];
   partes.push('RetroLimpia ' + pkg.version + (app.isPackaged ? '' : ' (desarrollo)') + ' · ' + nombreWindows());
   partes.push('Equipo: ' + datosEquipo());

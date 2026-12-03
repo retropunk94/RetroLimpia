@@ -19,7 +19,11 @@ function Split-Command {
         $end = $Cmd.IndexOf('"', 1)
         if ($end -gt 1) { return @{ exe = $Cmd.Substring(1, $end - 1); args = $Cmd.Substring($end + 1).Trim() } }
     }
-    $m = [regex]::Match($Cmd, '^(.+?\.exe)(\s+.*)?$', 'IgnoreCase')
+    # Ruta sin comillas (puede tener espacios): hasta el primer .exe, sin cruzar comillas
+    $m = [regex]::Match($Cmd, '^([^"]+?\.exe)(\s+.*)?$', 'IgnoreCase')
+    if ($m.Success) { return @{ exe = $m.Groups[1].Value; args = $m.Groups[2].Value.Trim() } }
+    # Si no, el programa es la primera palabra (p. ej. "RunDll32 ...\Ctor.dll,LaunchSetup "...\setup.exe" -l0x9a" de InstallShield)
+    $m = [regex]::Match($Cmd, '^(\S+)\s+(.*)$')
     if ($m.Success) { return @{ exe = $m.Groups[1].Value; args = $m.Groups[2].Value.Trim() } }
     return @{ exe = $Cmd; args = '' }
 }
@@ -102,10 +106,13 @@ function Wait-Uninstall {
     param($Proc, [string]$KeyName, [int]$TimeoutSec = 900)
     $sw = [Diagnostics.Stopwatch]::StartNew()
     if ($Proc) { try { $null = $Proc.WaitForExit($TimeoutSec * 1000) } catch {} }
-    # NSIS y otros se copian a TEMP (Au_.exe) y el proceso original termina enseguida
+    # NSIS y otros se copian a TEMP (Au_.exe) y el proceso original termina enseguida.
+    # La copia puede tardar un momento en arrancar (más en PCs lentos): solo se da por terminado
+    # tras no verla varias veces seguidas; si no, se abría el asistente mientras ya se desinstalaba (PyCharm).
+    $sinAyudante = 0
     while ($sw.Elapsed.TotalSeconds -lt $TimeoutSec) {
         $helpers = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match '^(Au_|Un_A|Un_|_iu14D2N|unins\d+)$' }
-        if (-not $helpers) { break }
+        if ($helpers) { $sinAyudante = 0 } elseif (++$sinAyudante -ge 4) { break }
         Start-Sleep -Milliseconds 800
     }
     # Pequeña espera para que el registro se actualice

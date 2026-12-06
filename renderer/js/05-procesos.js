@@ -114,6 +114,7 @@ function updStatusText() {
   const up = S.upd || {};
   if (up.estado === 'lista') return L(`La versión ${up.version} está descargada y lista para instalar.`, `Version ${up.version} is downloaded and ready to install.`);
   if (up.estado === 'descargando') return L(`Descargando la versión ${up.version || ''}... ${up.pct || 0}%`, `Downloading version ${up.version || ''}... ${up.pct || 0}%`);
+  if (up.estado === 'error' && up.aviso) return esc(up.aviso);
   if (up.estado === 'error') return L('No se pudo comprobar (¿sin internet?). Se volverá a intentar solo.', 'Could not check (offline?). It will retry by itself.');
   if (S.appUpdate && S.appUpdate.modo === 'manual') return S.appUpdate.disponible ? L(`Hay una versión nueva: ${S.appUpdate.version}.`, `New version available: ${S.appUpdate.version}.`) : L('Tienes la última versión.', 'You have the latest version.');
   if (up.estado === 'al-dia') return L('Tienes la última versión. RetroLimpia lo comprueba solo cada vez que se abre.', 'You have the latest version. RetroLimpia checks by itself every time it opens.');

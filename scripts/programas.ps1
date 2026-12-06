@@ -26,6 +26,7 @@ foreach ($r in $roots) {
         if (-not $k.UninstallString -and -not $k.QuietUninstallString) { continue }
 
         $name = ([string]$k.DisplayName).Trim()
+        if ($name -match '^RetroLimpia\b') { continue }   # el propio programa no sale en la lista para quitar
         $dedup = ($name + '|' + [string]$k.DisplayVersion).ToLowerInvariant()
         if ($seen.ContainsKey($dedup)) { continue }
         $seen[$dedup] = $true

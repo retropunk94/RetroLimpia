@@ -189,9 +189,46 @@ function schtasks(args) {
     execFile('schtasks', args, { windowsHide: true }, (err) => resolve(!err));
   });
 }
+// Las tareas se crean desde XML: con "schtasks /Create" normal, Windows no las arranca con el portátil a batería,
+// las mata al desconectar el cargador y también a las 72 horas (cierres "de golpe" sin ningún error).
+const TAREA_VERSION = 2;
+const xmlEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function tareaXml(disparador, comando, argumentos) {
+  const usuario = xmlEsc((process.env.USERDOMAIN ? process.env.USERDOMAIN + '\\' : '') + os.userInfo().username);
+  return `<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <Triggers>${disparador.replace('{usuario}', usuario)}</Triggers>
+  <Principals><Principal id="Author"><UserId>${usuario}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+    <Priority>6</Priority>
+    <IdleSettings><StopOnIdleEnd>false</StopOnIdleEnd><RestartOnIdle>false</RestartOnIdle></IdleSettings>
+  </Settings>
+  <Actions Context="Author"><Exec><Command>${xmlEsc(comando)}</Command><Arguments>${xmlEsc(argumentos)}</Arguments></Exec></Actions>
+</Task>`;
+}
+// Escribe el XML (UTF-16, como lo pide schtasks) y devuelve los argumentos para crear la tarea
+function argsTarea(nombre, xml) {
+  const f = path.join(os.tmpdir(), 'retrolimpia-tarea-' + process.pid + '.xml');
+  fs.writeFileSync(f, '﻿' + xml, 'utf16le');
+  return ['/Create', '/F', '/TN', nombre, '/XML', f];
+}
 function setAutostart(on) {
   if (!on) return schtasks(['/Delete', '/F', '/TN', TASK_NAME]).then(() => true);
-  return schtasks(['/Create', '/F', '/TN', TASK_NAME, '/SC', 'ONLOGON', '/RL', 'HIGHEST', '/DELAY', '0001:00', '/TR', `"${exePath()}" --background`]);
+  const xml = tareaXml('<LogonTrigger><Enabled>true</Enabled><UserId>{usuario}</UserId><Delay>PT1M</Delay></LogonTrigger>', exePath(), '--background');
+  return schtasks(argsTarea(TASK_NAME, xml));
+}
+// Quien ya tenía el inicio con Windows activado se pasa una vez a la tarea nueva
+function migrarTarea() {
+  const s = loadSettings();
+  if (DEMO || process.platform !== 'win32' || !s.inicioWindows || s.tareaVersion === TAREA_VERSION) return;
+  setAutostart(true).then((ok) => {
+    diag(ok ? 'Tarea de inicio con Windows renovada (ya no se para con batería ni a las 72 h)' : 'No se pudo renovar la tarea de inicio con Windows');
+    if (ok) saveSettings({ ...loadSettings(), tareaVersion: TAREA_VERSION });
+  });
 }
 
 // ---------- Bandeja, notificaciones y revisiones automáticas ----------
@@ -313,6 +350,7 @@ if (!app.requestSingleInstanceLock()) {
     diag('Abierto v' + pkg.version + ' (proceso ' + process.pid + (BACKGROUND ? ', en segundo plano' : '') + ')');
     const paso = (nombre, fn) => { try { return fn(); } catch (e) { updLog('Arranque, fallo en ' + nombre + ': ' + (e && e.stack || e)); } };
     paso('disco', () => revisarDisco());
+    paso('tarea', () => migrarTarea());
     paso('motor', () => engine.init({ ligero: ligeroActivo(), demo: DEMO, scriptsDir: app.isPackaged ? path.join(process.resourcesPath, 'scripts') : path.join(__dirname, '..', 'scripts') }));
     // OJO: el instalador quita la sección "build" de package.json, así que el id va escrito aquí
     paso('appId', () => { if (process.platform === 'win32') app.setAppUserModelId('com.retropunk94.retrolimpia'); });
@@ -335,7 +373,7 @@ if (!app.requestSingleInstanceLock()) {
 
 ipcMain.handle('rl:autostart', async (e, on, dias) => {
   const ok = await setAutostart(!!on);
-  const s = saveSettings({ ...loadSettings(), inicioWindows: !!on && ok, recordatoriosPreguntado: true, frecuenciaDias: Number(dias) || loadSettings().frecuenciaDias });
+  const s = saveSettings({ ...loadSettings(), inicioWindows: !!on && ok, tareaVersion: TAREA_VERSION, recordatoriosPreguntado: true, frecuenciaDias: Number(dias) || loadSettings().frecuenciaDias });
   if (s.inicioWindows) { createTray(); startTimers(); } else destroyTray();
   return { ok, settings: s };
 });
@@ -446,7 +484,7 @@ let autoUpdater = null;
 let updateState = { estado: 'nada' };
 let rendererBusy = false;
 function sendUpdate(st) {
-  updateState = { ...updateState, ...st };
+  updateState = { ...updateState, aviso: undefined, ...st };   // el aviso para la persona solo vale para ese estado
   if (win && !win.isDestroyed()) win.webContents.send('rl:update', updateState);
 }
 ipcMain.on('rl:busy', (e, busy) => { rendererBusy = !!busy; });
@@ -505,7 +543,7 @@ function doInstall() {
   try { copia = instaladorSeguro(fuente.archivo, fuente.huella); }
   catch (e) {
     updLog('Instalación cancelada: ' + (e && e.message || e));
-    sendUpdate({ estado: 'error', mensaje: 'La actualización no pasó la comprobación de seguridad y no se instaló. Se volverá a descargar.' });
+    sendUpdate({ estado: 'error', aviso: 'La actualización no pasó la comprobación de seguridad y no se instaló. Se volverá a descargar.' });
     fallbackFile = null; descargaOficial = null;
     return false;
   }
@@ -518,7 +556,17 @@ function doInstall() {
     spawn(copia, ['/S', '--updated'], { detached: true, stdio: 'ignore' }).unref();
     setTimeout(() => app.exit(0), 500);
     return true;
-  } catch (e) { updLog('No se pudo lanzar el instalador: ' + e); quitting = false; installing = false; return false; }
+  } catch (e) {
+    // Windows no dejó abrir el instalador (casi siempre el "Control inteligente de aplicaciones" o un antivirus):
+    // se deshace todo lo preparado para que no se abra otro RetroLimpia ni se pierdan las pistas de esta sesión
+    updLog('No se pudo lanzar el instalador: ' + e);
+    quitting = false; installing = false;
+    try { fs.unlinkSync(marcaActualizando()); } catch {}
+    try { fs.writeFileSync(sesionFlag(), ''); latido(); } catch {}
+    schtasks(['/End', '/TN', 'RetroLimpia-Reabrir']).then(() => schtasks(['/Delete', '/F', '/TN', 'RetroLimpia-Reabrir']));
+    sendUpdate({ estado: 'error', aviso: 'Windows no dejó abrir el instalador de la actualización. Suele ser el "Control inteligente de aplicaciones" de Seguridad de Windows o el antivirus. Puedes descargar la versión nueva desde la web de RetroLimpia.' });
+    return false;
+  }
 }
 
 // Registro del actualizador: si algo falla queda escrito en %APPDATA%\RetroLimpia\actualizador.log
@@ -907,9 +955,11 @@ function relaunchHelper(extraWait) {
   try {
     fs.writeFileSync(script, '﻿' + ps, 'utf8');
     try { fs.unlinkSync(log); } catch {}
-    const tr = `powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "${script}"`;
     const { execFileSync } = require('child_process');
-    execFileSync('schtasks', ['/Create', '/F', '/TN', 'RetroLimpia-Reabrir', '/SC', 'ONCE', '/ST', '23:59', '/RL', 'HIGHEST', '/TR', tr], { windowsHide: true });
+    // Disparador que nunca llega: la tarea solo se lanza a mano con /Run
+    const xml = tareaXml('<TimeTrigger><StartBoundary>2099-01-01T00:00:00</StartBoundary><Enabled>true</Enabled></TimeTrigger>',
+      'powershell.exe', `-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "${script}"`);
+    execFileSync('schtasks', argsTarea('RetroLimpia-Reabrir', xml), { windowsHide: true });
     execFileSync('schtasks', ['/Run', '/TN', 'RetroLimpia-Reabrir'], { windowsHide: true });
     updLog('Ayudante de reapertura programado');
     return true;

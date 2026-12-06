@@ -2,6 +2,24 @@
   "_info": "Notas de cada versión. Se muestran en RetroLimpia después de actualizarse y en la página de la versión en GitHub. REGLA: cada versión nueva añade aquí sus notas, en palabras sencillas.",
   "versiones": [
     {
+      "version": "4.0.15",
+      "fecha": "2026-12-06",
+      "es": [
+        "Encontramos la causa de muchos de los cierres de RetroLimpia en segundo plano: Windows cerraba el programa al desconectar el cargador del portátil y también a las 72 horas encendido, y en portátiles con batería ni siquiera lo abría al encender el PC. La tarea de inicio con Windows se rehace sola para que no pase más.",
+        "RetroLimpia ya no aparece en su propia lista de programas para quitar: si se elegía, se desinstalaba a sí mismo a mitad del trabajo.",
+        "Si Windows bloquea el instalador de una actualización (el \"Control inteligente de aplicaciones\" o el antivirus), ahora te lo dice claramente, en vez de quedarse a medias.",
+        "El registro de Windows Update apunta el nombre de cada actualización instalada: si algo deja de ir bien después (por ejemplo un driver de gráfica), se sabe cuál fue.",
+        "Gracias a todos los que mandaron reportes: sin ellos no habríamos encontrado esto 💜"
+      ],
+      "en": [
+        "We found the cause of many RetroLimpia closes in the background: Windows closed the program when the laptop charger was unplugged and also after 72 hours running, and on laptops on battery it did not even start it when turning on the PC. The start-with-Windows task is rebuilt automatically so this no longer happens.",
+        "RetroLimpia no longer shows up in its own list of programs to remove: if picked, it uninstalled itself in the middle of the job.",
+        "If Windows blocks an update installer (Smart App Control or the antivirus), it now tells you clearly instead of getting stuck halfway.",
+        "The Windows Update log notes the name of each installed update: if something stops working afterwards (for example a graphics driver), we know which one it was.",
+        "Thanks to everyone who sent reports: without them we would not have found this 💜"
+      ]
+    },
+    {
       "version": "4.0.14",
       "fecha": "2026-12-03",
       "es": [

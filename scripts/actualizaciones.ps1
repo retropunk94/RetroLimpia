@@ -135,7 +135,8 @@ switch ($p.accion) {
                 $results.Add(@{ id = $u.Identity.UpdateID; titulo = $u.Title; ok = $false; error = $_.Exception.Message })
             }
         }
-        Write-RLLog ('Windows Update: ' + $sel.Count + ' instaladas, reinicio=' + $reboot)
+        # Con el nombre de cada una: si algo deja de ir bien después (p. ej. un driver de gráfica), se sabe cuál fue
+        Write-RLLog ('Windows Update: ' + $sel.Count + ' instaladas, reinicio=' + $reboot + ': ' + (@($results | ForEach-Object { $_.titulo + $(if ($_.ok) { '' } else { ' (falló)' }) }) -join '; '))
         Send-Progress 100 'Listo' 'Done'
         Send-Result @{ resultados = $results.ToArray(); reinicio = $reboot }
     }

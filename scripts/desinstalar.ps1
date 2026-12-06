@@ -168,6 +168,13 @@ if ($p.tipo -eq 'appx') {
 
 # ---------------- Programas clásicos ----------------
 $key = [string]$p.clave
+# RetroLimpia no se quita a sí mismo: su desinstalador lo cerraría a mitad del trabajo
+$propio = if ($key) { [string](Get-ItemProperty -LiteralPath ('Registry::' + $key) -ErrorAction SilentlyContinue).DisplayName } else { [string]$p.nombre }
+if ($propio -match '^RetroLimpia\b') {
+    $result.mensaje = 'RetroLimpia no puede quitarse a sí mismo mientras trabaja. Si quieres desinstalarlo, hazlo desde Configuración de Windows > Aplicaciones.'
+    Send-Log 'error' $result.mensaje 'RetroLimpia cannot remove itself while working. To uninstall it, use Windows Settings > Apps.'
+    Send-Result $result; return
+}
 Send-Log 'info' ('Programa: ' + $label + $(if ($p.version) { ' ' + $p.version } else { '' })) ('Program: ' + $label)
 if ($p.carpeta) { Send-Log 'info' 'Carpeta de instalación' 'Install folder' ([string]$p.carpeta) }
 if ($key) { Send-Log 'info' 'Su entrada en el registro de Windows' 'Its Windows registry entry' $key }

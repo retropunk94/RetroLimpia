@@ -32,7 +32,7 @@ jobs:
         run: |
           npm install --prefix dist/qa jsdom@26 --no-audit --no-fund
           if ($LASTEXITCODE) { exit 1 }
-          foreach ($test in 'test-lab','test-apoyo','test-six','test-pages','test-progress','puente/test') {
+          foreach ($test in 'test-lab','test-apoyo','test-six','test-pages','test-progress','test-auto','puente/test') {
             node "tools/$test.cjs"
             if ($LASTEXITCODE) { exit 1 }
           }

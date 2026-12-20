@@ -17,7 +17,7 @@ function Smoke($v,$params='--autoprueba'){
  if(Test-Path $file){Move-Item $file "$work\$([guid]::NewGuid()).json"}
  RunLab $app $params 100
  $r=Get-Content $file -Raw|ConvertFrom-Json
- if(!$r.ok -or $r.version -ne $v -or ($v -eq '6.0.1' -and $r.checks.Count -ne 60)){throw 'smoke failed'}
+ if(!$r.ok -or $r.version -ne $v -or ($v -eq '6.0.2' -and $r.checks.Count -ne 60)){throw 'smoke failed'}
  Report "PASS $v $params checks=$($r.checks.Count)"
 }
 function RemoveLabApp{
@@ -32,34 +32,34 @@ try{
  New-Item $work -ItemType Directory -Force|Out-Null
  Report "elevated=$(([Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))"
  if(Test-Path $app){throw 'dirty vm'}
- Report 'install 6.0.0'
+ Report 'install 6.0.1'
  RunLab "$PSScriptRoot\old.exe" '/S' 420
  Report "installed $(VersionNow)"
- Smoke '6.0.0'
+ Smoke '6.0.1'
  Set-Content "$base\lab.txt" 'preserve'
  $env:RL_FEED=$PSScriptRoot
- $env:RL_VM_UPDATE='6.0.1'
+ $env:RL_VM_UPDATE='6.0.2'
  Report 'Tauri install'
  try{
  RunLab "$PSScriptRoot\plugin.exe" 'signed_round_trip --ignored --nocapture'
- for($i=0;$i -lt 90;$i++){if((VersionNow) -eq '6.0.1' -and !(Test-Path "$base\actualizacion-pendiente.txt")){break};Start-Sleep 1}
+ for($i=0;$i -lt 90;$i++){if((VersionNow) -eq '6.0.2' -and !(Test-Path "$base\actualizacion-pendiente.txt")){break};Start-Sleep 1}
  Report "plugin version $(VersionNow) receiptPending=$(Test-Path "$base\actualizacion-pendiente.txt")"
  }catch{Report "FAIL plugin $_"}
  $proc=Get-Process retrolimpia-next -ErrorAction SilentlyContinue
  if(!$proc -or (Test-Path "$base\actualizacion-pendiente.txt")){throw "no relaunch or no receipt"};if($proc){Report 'PASS relaunched';[void]$proc.CloseMainWindow();if(!$proc.WaitForExit(15000)){throw 'close failed'}}
- if((VersionNow) -ne '6.0.1'){throw 'upgrade failed'}; if((Get-FileHash $app).Hash -ne (Get-FileHash "$PSScriptRoot\new.exe").Hash){throw 'app hash'}
+ if((VersionNow) -ne '6.0.2'){throw 'upgrade failed'}; if((Get-FileHash $app).Hash -ne (Get-FileHash "$PSScriptRoot\new.exe").Hash){throw 'app hash'}
  if((Get-Content "$base\lab.txt") -ne 'preserve'){throw 'state'}
  if((Get-ItemProperty $key).DisplayName -ne 'RetroLimpia 6'){throw 'branding'}
  $desktop=[Environment]::GetFolderPath('Desktop')
  if(Test-Path "$desktop\RetroLimpia 5.lnk"){throw 'old shortcut'}
  Report 'PASS hash and state, DisplayName and shortcut check'
- Smoke '6.0.1'
- Smoke '6.0.1' '--autoprueba --compacta --graficos-basicos'
+ Smoke '6.0.2'
+ Smoke '6.0.2' '--autoprueba --compacta --graficos-basicos'
  RemoveLabApp
 
  Report 'offline package'
  RunLab "$PSScriptRoot\offline.exe" '/S'
- Smoke '6.0.1'
+ Smoke '6.0.2'
  RemoveLabApp
  Report 'DONE'
 }catch{Report "FAIL $_ $($_.InvocationInfo.ScriptLineNumber)"}finally{$port.Close()}

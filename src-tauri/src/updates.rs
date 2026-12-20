@@ -2,7 +2,7 @@ use semver::Version;
 use serde_json::{json, Value};
 use std::time::Duration;
 use tauri_plugin_updater::UpdaterExt;
-const KEY: &str = include_str!("../updater.pub");
+pub(crate) const KEY: &str = include_str!("../updater.pub");
 const ENDPOINT: &str =
     "https://github.com/retropunk94/RetroLimpia/releases/latest/download/latest.json";
 pub fn newer(v: &str) -> bool {
@@ -36,7 +36,7 @@ fn latest() -> Result<(String, bool), String> {
             .is_some_and(|a| a.iter().any(|x| x["name"] == "latest.json")),
     ))
 }
-const ARCH: &str = if cfg!(target_arch = "x86") {
+pub(crate) const ARCH: &str = if cfg!(target_arch = "x86") {
     "x86"
 } else if cfg!(target_arch = "aarch64") {
     "arm64"
@@ -46,6 +46,10 @@ const ARCH: &str = if cfg!(target_arch = "x86") {
 fn matches_release(tag: &str, version: &str, url: &str) -> bool {
     newer(version)&&tag==format!("v{version}")&&url==format!("https://github.com/retropunk94/RetroLimpia/releases/download/{tag}/RetroLimpia-{version}-{ARCH}-setup.exe")
 }
+static BACKGROUND: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub fn blocking() -> bool {
+    busy() && !BACKGROUND.load(std::sync::atomic::Ordering::SeqCst)
+}
 static BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub fn busy() -> bool {
     BUSY.load(std::sync::atomic::Ordering::SeqCst)
@@ -53,6 +57,7 @@ pub fn busy() -> bool {
 struct Updating;
 impl Drop for Updating {
     fn drop(&mut self) {
+        BACKGROUND.store(false, std::sync::atomic::Ordering::SeqCst);
         BUSY.store(false, std::sync::atomic::Ordering::SeqCst);
     }
 }
@@ -79,20 +84,37 @@ pub fn update_result() -> Option<String> {
         return None;
     }
     let path = receipt().ok()?;
+    if let Some(note) = crate::delivery::failure_notice(&path) {
+        return Some(note);
+    }
     let value = std::fs::read_to_string(&path).ok()?;
     Version::parse(&value).ok()?;
-    let note = result_for(&value);
+    let mut note = result_for(&value);
     if !newer(&value) {
+        if let Ok(notes) = std::fs::read_to_string(path.with_extension("notes")) {
+            note.push_str(" ");
+            note.push_str(&notes);
+            let _ = std::fs::remove_file(path.with_extension("notes"));
+        }
         let _ = std::fs::remove_file(path);
     }
     Some(note)
 }
 #[tauri::command]
-pub async fn updates(app: tauri::AppHandle, install: Option<String>) -> Result<Value, String> {
+pub async fn updates(
+    app: tauri::AppHandle,
+    install: Option<String>,
+    automatic: Option<bool>,
+) -> Result<Value, String> {
+    let auto = automatic.unwrap_or(false);
+    if auto && (crate::self_test() || !crate::delivery::installed() || install.is_some()) {
+        return Ok(json!({"available":false,"portable":true}));
+    }
     if BUSY.swap(true, std::sync::atomic::Ordering::SeqCst) {
         return Err("Hay otra comprobación en curso.".into());
     }
     let _job = Updating;
+    BACKGROUND.store(auto, std::sync::atomic::Ordering::SeqCst);
     if install.is_some()
         && (crate::self_test()
             || crate::suite::active()
@@ -128,7 +150,11 @@ pub async fn updates(app: tauri::AppHandle, install: Option<String>) -> Result<V
     if !matches_release(&tag, &u.version, u.download_url.as_str()) {
         return Err("El instalador no corresponde a la publicación oficial.".into());
     }
-    if let Some(v) = install {
+    if auto && crate::delivery::blocked(&u.version) {
+        return Ok(json!({"available":false,"blocked":true}));
+    }
+    if auto || install.is_some() {
+        let v = install.unwrap_or_else(|| u.version.clone());
         if v != u.version {
             return Err("La versión cambió. Vuelve a comprobar.".into());
         }
@@ -136,6 +162,15 @@ pub async fn updates(app: tauri::AppHandle, install: Option<String>) -> Result<V
             .download(|_, _| {}, || {})
             .await
             .map_err(|e| e.to_string())?;
+        if crate::delivery::installed() {
+            let ready =
+                crate::delivery::stage(u.version, u.signature, data, u.body.unwrap_or_default())?;
+            if auto {
+                return Ok(ready);
+            }
+            crate::delivery::apply_ready(app, false)?;
+            return Ok(ready);
+        }
         let _guard = crate::scan::LOCK
             .try_lock()
             .map_err(|_| "Espera a que termine la limpieza.")?;
@@ -155,20 +190,20 @@ pub async fn updates(app: tauri::AppHandle, install: Option<String>) -> Result<V
 }
 #[test]
 fn release_rules() {
-    assert!(result_for("6.0.2").contains("no se confirmó"));
+    assert!(result_for("6.0.3").contains("no se confirmó"));
     assert!(result_for(env!("CARGO_PKG_VERSION")).contains("confirmada"));
-    let url=format!("https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.2/RetroLimpia-6.0.2-{ARCH}-setup.exe");
+    let url=format!("https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.3/RetroLimpia-6.0.3-{ARCH}-setup.exe");
     let good = url.as_str();
-    assert!(matches_release("v6.0.2", "6.0.2", good));
-    assert!(!matches_release("v5.0.2", "6.0.2", good));
+    assert!(matches_release("v6.0.3", "6.0.3", good));
+    assert!(!matches_release("v5.0.2", "6.0.3", good));
     assert!(!matches_release(
-        "v6.0.2",
-        "6.0.2",
+        "v6.0.3",
+        "6.0.3",
         "https://example.org/app.exe"
     ));
     assert!(!matches_release(
-        "v6.0.2",
-        "6.0.2",
+        "v6.0.3",
+        "6.0.3",
         &url.replace(ARCH, "other")
     ));
     for bad in ["vv5.1.1", "v5.1.1", "5.1.1+build", "5.1.1-beta"] {

@@ -275,6 +275,7 @@ document.addEventListener('click', async (e) => {
 });
 
 document.addEventListener('change', async (e) => {
+  if(e.target.id==='autoUpdateRL') return rl.enableUpdates(e.target.checked);
   const t = e.target;
   if (t.dataset.sort !== undefined) { S.progSort = t.value; return render(); }
   if (t.dataset.upd) { t.checked ? S.updSel.add(t.dataset.upd) : S.updSel.delete(t.dataset.upd); return render(); }

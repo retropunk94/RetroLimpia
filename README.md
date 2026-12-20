@@ -1,8 +1,10 @@
 # RetroLimpia 6 · Rust y Tauri
 
-[**Descargar RetroLimpia 6.0.1 para Windows x64**](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.1/RetroLimpia-6.0.1-x64-setup.exe) · [x86](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.1/RetroLimpia-6.0.1-x86-setup.exe) · [ARM64](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.1/RetroLimpia-6.0.1-arm64-setup.exe) · [Página oficial](https://retropunk94.github.io/RetroLimpia/)
+[**Descargar RetroLimpia 6.0.2 para Windows x64**](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.2/RetroLimpia-6.0.2-x64-setup.exe) · [x86](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.2/RetroLimpia-6.0.2-x86-setup.exe) · [ARM64](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.2/RetroLimpia-6.0.2-arm64-setup.exe) · [Página oficial](https://retropunk94.github.io/RetroLimpia/)
 
-**Si tienes la 4.0.15**, ábrela con Internet y deja que termine la cuenta atrás. La 4.0.16 es el puente que instala la 6.0.1 e importa tus ajustes compatibles. No desinstales la 4 ni ejecutes el puente a mano. Las tareas, juegos y avisos pendientes pueden aplazar la actualización.
+Desde la 6.0.0 o 6.0.1, abre Ajustes, pulsa Buscar actualizaciones y confirma la instalación una vez. A partir de la 6.0.2, las instalaciones compatibles descargan las novedades en segundo plano y se reinician tras un minuto sin actividad en la aplicación, sin tareas ni modo juego. Puedes desactivar Actualizaciones automáticas en Ajustes. Se respeta la desactivación anterior.
+
+**Si tienes la 4.0.15**, ábrela con Internet y deja que termine la cuenta atrás. La 4.0.16 es el puente que instala la 6.0.2 e importa tus ajustes compatibles. No desinstales la 4 ni ejecutes el puente a mano. Las tareas, juegos y avisos pendientes pueden aplazar la actualización.
 
 RetroLimpia 6 incluye mapa de espacio, búsqueda de duplicados, comparación de rendimiento, seis temas y cinco perfiles. Retro te guía por las novedades. [Guía y pruebas](VERIFICACION-6.md) · [Comunidad](https://discord.gg/55zDGujkgU)
 

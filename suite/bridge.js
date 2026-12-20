@@ -13,24 +13,6 @@
   window.addEventListener("DOMContentLoaded", async () => {
     const api = window.__TAURI__.core;
     if (!(await api.invoke("self_test"))) {
-      // Keep startup notifications on the landing page, once per window.
-      if (sessionStorage.rlStartupChecked) return;
-      sessionStorage.rlStartupChecked = "1";
-      try {
-        const message = await api.invoke("update_result");
-        if (message) return toast(message);
-        if (localStorage.autoRL !== "1") return;
-        const result = await api.invoke("updates", { install: null });
-        if (result.available && result.signed)
-          toast(
-            L(
-              "Nueva versión disponible. Abre Ajustes para actualizar.",
-              "New version available. Open Settings to update.",
-            ),
-          );
-      } catch (e) {
-        console.warn("RetroLimpia update", e);
-      }
       return;
     }
     // Exercise the actual landing page and its back button before the quick tests.

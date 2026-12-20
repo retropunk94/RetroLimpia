@@ -323,7 +323,7 @@ async function tick() {
   }
 }
 $("#settings").innerHTML =
-  '<article><h3>RetroLimpia 6.0.0</h3><p id="checkmsg">La consulta usa GitHub. Las versiones de la aplicación y las actualizaciones de Windows se consultan por separado.</p><button id="check">Buscar actualización</button> <button hidden id="install">Descargar e instalar versión firmada</button></article><article><label><input type="checkbox" id="auto"> Comprobar al iniciar</label><p>Solo se instala si lo confirmas y se verifica la firma de publicación.</p></article>';
+  '<article><h3>RetroLimpia 6</h3><p id="checkmsg">La consulta usa GitHub. Las versiones de la aplicación y las actualizaciones de Windows se consultan por separado.</p><button id="check">Buscar actualización</button> <button hidden id="install">Descargar e instalar versión firmada</button></article><article><label><input type="checkbox" id="auto"> Actualizaciones automáticas</label><p>Descarga firmada y reinicio tras un minuto sin actividad en la aplicación, sin tareas ni modo juego.</p><p id="autoState" role="status"></p></article>';
 async function update(install = null) {
   $("#check").disabled = true;
   $("#install").hidden = true;
@@ -358,15 +358,8 @@ async function update(install = null) {
 }
 $("#check").onclick = () => update();
 $("#install").onclick = () => update(version);
-$("#auto").checked = localStorage.autoRL === "1";
-$("#auto").onchange = (e) => (localStorage.autoRL = +e.target.checked);
-invoke("update_result")
-  .then((message) => {
-    if (message) {
-      $("#checkmsg").textContent = message;
-      note(message);
-      return;
-    }
-    if ($("#auto").checked) update();
-  })
-  .catch((e) => note(String(e)));
+window.rlPanelBusy=()=>!!(busy || session || (typeof reviewing!=="undefined" && reviewing));
+$("#auto").checked = window.rl.autoEnabled();
+$("#auto").onchange = e => window.rl.enableUpdates(e.target.checked);
+$("#autoState").textContent=window.rl.autoStatus();
+void window.rl.uiReady();

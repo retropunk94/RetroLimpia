@@ -1,4 +1,4 @@
-# RetroLimpia 6.0.1 para Windows
+# RetroLimpia 6.0.2 para Windows
 
 RetroLimpia de Retropunk94. La ventana abre en Revisar mi PC. Pulsa Ctrl + K para encontrar herramientas o Personalizar para cambiar la apariencia. En la barra de título, Retro ofrece consejos y permite repetir el recorrido. La primera visita muestra la presentación y el tour. El recorrido abreviado vuelve al cambiar la versión hasta completarlo o saltarlo.
 
@@ -24,6 +24,23 @@ En el ZIP portable, Iniciar.cmd selecciona el ejecutable de la arquitectura. El 
 En la entrega anterior, el puente 4.0.16 instalaba la 6.0.0 desde la 4.0.15. En dos máquinas virtuales Windows 10 x64 con el proveedor de GitHub y un repositorio de ensayo, la migración se completó sin clics en 31 segundos. Se verificaron 27 valores en inglés y 29 en español, el inicio con Windows activado y desactivado, el archivo de preferencias original y la copia de recuperación. Para usuarios de la 5.1.1 se mantiene el canal de Tauri con confirmación.
 
 Windows 10 y 11 con WebView2. El hardware ARM64 requiere validación nativa. El alcance de las pruebas se documenta en el informe de entrega.
+
+## Actualización automática desde la 6.0.2
+
+En la versión instalada se consulta GitHub tras iniciar y cada seis horas mientras la aplicación esté abierta. La opción está activa de forma predeterminada y conserva una desactivación anterior. Puedes cambiarla en Ajustes o en el panel rápido. Si la aplicación se cierra, la descarga en memoria se descarta. La versión portable requiere intervención manual.
+
+Una descarga solo se acepta si coincide con la versión estable publicada, la dirección oficial, la firma de Tauri y el nombre firmado del instalador de la arquitectura correspondiente. El reinicio automático espera al menos un minuto sin interacción en RetroLimpia. Los diálogos, el modo juego, las tareas y los planes de energía pendientes pueden aplazarlo. La inactividad se mide dentro de la aplicación, no en el resto de Windows.
+
+El instalador por usuario trabaja sobre la instalación existente. El supervisor conserva una copia del ejecutable anterior, espera a que termine el instalador y comprueba que la interfaz nueva confirma el arranque. Si el instalador falla o el nuevo proceso termina antes de confirmar, intenta restaurar el ejecutable y el número de versión y bloquea el reintento automático de esa versión. La recuperación no revierte todo Windows ni sustituye una copia de seguridad. Si un proceso sigue abierto pero no confirma el arranque en 100 segundos, se evita cerrarlo a la fuerza. La recuperación puede requerir intervención si Windows bloquea los archivos.
+
+En la 6.0.0 y la 6.0.1 hay que confirmar una vez desde Ajustes. El puente de la 4.0.15 x64 conserva su flujo automático y ahora instala la 6.0.2.
+
+## Pruebas de la 6.0.2
+
+- Windows 10 x86 y x64. Instalación desde la 6.0.1 mediante el complemento de Tauri en laboratorio, reapertura, archivo de control, hash, instalación sin conexión, desinstalación y 60 comprobaciones por modo. En Windows 11 ARM64 se probó la instalación sobre la 6.0.1 y se completaron las 60 comprobaciones compactas.
+- Windows 10 x64. Dos migraciones desde la 4.0.15 mediante el puente de Electron y un servidor local. Se comprobaron 27 valores en inglés y 29 en español. En x86 se comprobó el rechazo de la versión antigua y la instalación directa.
+- Dos máquinas Windows 10 x64 con compilaciones instrumentadas, fuente de prueba sin red y clave de laboratorio independiente. Se simuló una entrega posterior 6.0.3. Tras iniciar la 6.0.2, sin interacción, se verificó la actualización automática en una máquina. En la otra se provocó un fallo después de instalar y antes del primer arranque, y se comprobó la recuperación del ejecutable anterior por hash. En ambas se leyeron los ajustes originales antes de aplicar valores predeterminados, incluidos modo experto, frecuencia, cuarentena, mascota, restos y juego personalizado. No se distribuyen los paquetes ni la clave de ensayo.
+- Se comprobaron también la desactivación, la actividad del usuario, los diálogos y las tareas pendientes con temporizadores simulados. Las pruebas no garantizan el comportamiento de todos los equipos ni la recuperación frente a un corte de energía.
 
 ## Verificación de la 6.0.1
 

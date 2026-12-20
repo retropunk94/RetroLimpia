@@ -232,7 +232,7 @@
   }
   async function tick() {
     await ready;
-    if (test || worker || inUse || pending) return;
+    if (test || worker || inUse || pending || applying) return;
     worker = true;
     try {
       if (
@@ -310,7 +310,56 @@
       .replace(/\S+@\S+\.\S+/g, "[correo]")
       .replace(/https?:\/\/\S+/gi, "[enlace]");
   let version = null;
+  const enabled = () => localStorage.autoRL !== "0";
+  let lastInput = Date.now(), nextCheck = 0, staged = "", working = false, applying = false, retryAt = 0;
+  const message = text => {
+    const node = document.getElementById("autoState");
+    if (node) node.textContent = text;
+    if (typeof toast === "function") toast(text);
+    else if (typeof note === "function") note(text);
+  };
+  const idle = () => !inUse && !worker && !pending && !queue.length &&
+    Date.now()-lastInput >= 60000 && !document.querySelector(".modal-back:not(.hidden),.monitor-back:not(.hidden),dialog[open],textarea:focus,input:focus,[contenteditable]:focus") &&
+    (document.hidden || !document.querySelector(".tour:not(.hidden)")) &&
+    (!window.rlPanelBusy || !window.rlPanelBusy());
+  function enableUpdates(value) {
+    localStorage.autoRL = value ? "1" : "0";
+    nextCheck = 0; staged = "";
+    api.invoke("discard_ready").catch(()=>{});
+    message(value ? "Actualizaciones automáticas activadas." : "Actualizaciones automáticas desactivadas.");
+  }
+  async function autoTick(){
+    if(test || !enabled() || working || applying || (inUse && !staged)) return;
+    working=true;
+    try {
+      if(!staged && Date.now()>=nextCheck){
+        nextCheck=Date.now()+6*3600000;
+        const result=await api.invoke("updates",{install:null,automatic:true});
+        if(!enabled()){await api.invoke("discard_ready");return;}
+        if(result.ready){
+          staged=result.version;
+          message("RetroLimpia "+staged+" verificada. Se instalará tras un minuto sin actividad en la aplicación.");
+          lastInput=Date.now();
+        }
+        if(result.portable) {const el=document.getElementById("autoState");if(el)el.textContent="Las actualizaciones automáticas requieren la versión instalada.";}
+      }
+      if(staged && enabled() && idle() && Date.now()>=retryAt){
+        applying=true;
+        try { await api.invoke("apply_ready",{automatic:true}); }
+        catch(e){ applying=false;retryAt=Date.now()+60000;message("Actualización pendiente. "+String(e)); }
+      }
+    }catch(e){nextCheck=Date.now()+30*60000;const el=document.getElementById("autoState");if(el)el.textContent="Se volverá a intentar en 30 minutos. "+String(e);}
+    finally {working=false;}
+  }
   window.rl = {
+    autoEnabled:enabled, enableUpdates,
+    autoStatus:()=>staged ? "Versión "+staged+" verificada y pendiente de instalación." : "",
+    uiReady:async()=>{
+      await ready;
+      if(test)return;
+      const result=await api.invoke("update_result").catch(()=>null);
+      if(result) message(result);
+    },
     run,
     cancel: () => {
       serial++;
@@ -482,6 +531,9 @@
   if (!window.__TAURI__.core.Channel) return;
   ready.then(() => {
     if (!test) {
+      for(const type of ["keydown","pointerdown","pointermove","wheel","input"]) document.addEventListener(type,()=>{lastInput=Date.now()},{passive:true,capture:true});
+      setTimeout(autoTick,12000);
+      setInterval(autoTick,15000);
       setInterval(tick, 15000);
       setTimeout(tick, 5500);
     }

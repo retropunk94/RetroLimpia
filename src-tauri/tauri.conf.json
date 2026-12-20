@@ -1,6 +1,6 @@
 {
   "productName": "RetroLimpia 5",
-  "version": "6.0.1",
+  "version": "6.0.2",
   "identifier": "com.retropunk94.retrolimpia5",
   "build": {
     "frontendDist": "../ui"

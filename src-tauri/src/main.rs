@@ -12,6 +12,7 @@ mod suite;
 #[cfg(test)]
 mod updater_lab;
 mod updates;
+mod delivery;
 use serde_json::{json, Value};
 use std::sync::Mutex;
 use sysinfo::{Disks, ProcessRefreshKind, ProcessesToUpdate, System};
@@ -71,6 +72,10 @@ fn finish_test(app: tauri::AppHandle, checks: Vec<bool>) {
     app.exit(if ok { 0 } else { 1 });
 }
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--rl-apply") {
+        delivery::supervise();
+        return;
+    }
     std::panic::set_hook(Box::new(|error| {
         if let Some(base) = std::env::var_os("LOCALAPPDATA") {
             let dir = std::path::PathBuf::from(base).join("RetroLimpia5");
@@ -103,7 +108,7 @@ fn main() {
  if let Some(w)=app.get_webview_window("main"){let _=w.unminimize();let _=w.show();let _=w.set_focus();}
  }))
  .on_window_event(|win,e|if let tauri::WindowEvent::CloseRequested{api,..}=e{
- if scan::LOCK.try_lock().is_err() || suite::active() || updates::busy() {
+ if scan::LOCK.try_lock().is_err() || suite::active() || updates::blocking() {
  api.prevent_close();let _=win.show();if let Some(view)=win.get_webview_window("main"){let _=view.eval("(document.getElementById('status')||document.getElementById('titlebarStatus')).textContent='Espera a que termine la operación o cancélala antes de cerrar.'");}
  }
  })
@@ -122,7 +127,7 @@ fn main() {
             privacy::preferences,
             inventory::inventory,
             inventory::settings,
-            desktop::desk,suite::suite_run,suite::suite_cancel,updates::update_result,updates::updates
+            desktop::desk,suite::suite_run,suite::suite_cancel,updates::update_result,updates::updates,delivery::apply_ready,delivery::discard_ready
         ])
         .build(context)
         .expect("No se pudo iniciar RetroLimpia")
@@ -138,7 +143,7 @@ fn versions() {
         assert!(!updates::newer(v))
     }
     assert!(!updates::newer("v5.1.1"));
-    assert!(updates::newer("v6.0.2"))
+    assert!(updates::newer("v6.0.3"))
 }
 #[test]
 #[ignore = "Requiere RL_FIXTURE"]

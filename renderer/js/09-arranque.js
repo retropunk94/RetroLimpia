@@ -7,6 +7,7 @@
   document.documentElement.lang = S.settings.idioma;
   $('#ver').textContent = 'v' + S.info.version;
   render();
+  void rl.uiReady?.();
   if (!S.settings.confianzaVista) showTrust();
   else if (!S.settings.tourVisto) startTour();
   else if (window.six?.needsTour()) startTour(true);

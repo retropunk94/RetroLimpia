@@ -4,13 +4,15 @@ import sys,io,hashlib
 sys.path.insert(0,'lib')
 import pycdlib
 arch=sys.argv.pop()
-online=arch in ('github','github-es')
-variant=arch in ('x64-es','github-es')
+official=arch in ('official','official-es')
+online=official or arch in ('github','github-es')
+variant=arch in ('x64-es','github-es','official-es')
 if online: arch='x64'
 if variant: arch='x64'
 assert arch in ('x86','x64')
 suffix='es' if variant else ('86' if arch=='x86' else '')
 if online: suffix='ghes' if variant else 'gh'
+if official: suffix='ofes' if variant else 'of'
 assert hashlib.sha256(Path('../bridge/old.exe').read_bytes()).hexdigest()=='81d81ea3eb3493312653160a3ef51a40084c48183c81f4a21fdc5882c735381b'
 iso=pycdlib.PyCdlib()
 iso.new(interchange_level=3,joliet=3,vol_ident='RLBRIDGE')
@@ -27,7 +29,7 @@ add('go.cmd',b'@echo off\r\nif /i not "%COMPUTERNAME%"=="RLVM51" exit /b 2\r\npo
 add('guest.ps1',Path(__file__).with_name('guest.ps1'))
 if variant: add('spanish.txt',b'es')
 add('old.exe','../bridge/old.exe')
-if online: add('github.txt',b'rl6-update-lab-4015')
+if online: add('github.txt',b'RetroLimpia' if official else b'rl6-update-lab-4015')
 for n in [] if online else ['RetroLimpia-Instalador-4.0.16.exe','latest.yml']:
     add(n,'../../puente-6/4.0.16/'+n)
 add('new.exe',f'../verify-{arch}/retrolimpia-next.exe')

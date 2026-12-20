@@ -96,7 +96,8 @@ w.__TAURI__ = {
 };
 for (const tag of doc.scripts) {
   vm.runInContext(
-    read("ui/" + tag.getAttribute("src")),
+    // build.rs copies renderer into ui/suite during the native build.
+    read(("ui/" + tag.getAttribute("src")).replace("ui/suite/js/", "renderer/js/")),
     dom.getInternalVMContext(),
   );
 }

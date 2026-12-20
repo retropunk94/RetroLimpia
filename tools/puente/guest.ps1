@@ -59,14 +59,19 @@ try{
     $yaml="$dir\resources\app-update.yml"
     $cfg=[IO.File]::ReadAllText($yaml)
     if($cfg -notmatch '(?m)^provider: github\s*$' -or $cfg -notmatch '(?m)^owner: retropunk94\s*$' -or $cfg -notmatch '(?m)^repo: RetroLimpia\s*$'){throw 'unexpected original provider'}
-    $lab=$cfg -replace '(?im)^repo: RetroLimpia\r?$', 'repo: rl6-update-lab-4015'
-    [IO.File]::WriteAllText($yaml,$lab)
-    Report 'GITHUB provider github owner retropunk94 repo rl6-update-lab-4015'
+    $repo=[IO.File]::ReadAllText('D:\github.txt')
+    if($repo -ceq 'rl6-update-lab-4015'){
+      $lab=$cfg -replace '(?im)^repo: RetroLimpia\r?$', 'repo: rl6-update-lab-4015'
+      [IO.File]::WriteAllText($yaml,$lab)
+    }elseif($repo -ceq 'RetroLimpia'){
+      Report "Original provider untouched SHA256=$((Get-FileHash $yaml).Hash)"
+    }else{throw 'unexpected repo'}
+    Report "GITHUB provider github owner retropunk94 repo $repo"
     [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
     $connected=$false
     for($try=0;$try -lt 8;$try++){
       try {
-        $res=Invoke-WebRequest -UseBasicParsing -TimeoutSec 12 -Uri 'https://github.com/retropunk94/rl6-update-lab-4015/releases.atom'
+        $res=Invoke-WebRequest -UseBasicParsing -TimeoutSec 12 -Uri "https://github.com/retropunk94/$repo/releases.atom"
         if($res.Content -match 'releases/tag/v6.0.0'){ $connected=$true;break }
       }catch{Report "Feed check $($_.Exception.Message)"}
       Start-Sleep 5

@@ -45,6 +45,21 @@ function Get-WingetUpgrades {
     return $out.ToArray()
 }
 
+function Get-RLRecent($searcher) {
+    $seen=@{}
+    try {
+        $n=[Math]::Min(150,$searcher.GetTotalHistoryCount())
+        if ($n -gt 0) {
+            foreach ($event in $searcher.QueryHistory(0,$n)) {
+                $key = [string]$event.UpdateIdentity.UpdateID + '/' + $event.UpdateIdentity.RevisionNumber
+                if (-not $seen.ContainsKey($key)) {
+                    $seen[$key]=($event.Operation -eq 1 -and $event.ResultCode -eq 2 -and $event.Date -gt [DateTime]::UtcNow.AddDays(-2))
+                }
+            }
+        }
+    } catch {}
+    return $seen
+}
 function Get-WUSession { return New-Object -ComObject Microsoft.Update.Session }
 
 switch ($p.accion) {
@@ -57,6 +72,7 @@ switch ($p.accion) {
                 $s = Get-WUSession
                 $searcher = $s.CreateUpdateSearcher()
                 $res = $searcher.Search('IsInstalled=0 and IsHidden=0')
+        $recent = Get-RLRecent $searcher
                 $pnp = $null
                 foreach ($u in $res.Updates) {
                     # Drivers: a qué aparato corresponden (clase, fabricante y el dispositivo del PC que lo usa)
@@ -66,7 +82,7 @@ switch ($p.accion) {
                             $drv.clase = [string]$u.DriverClass; $drv.fabricante = [string]$u.DriverManufacturer; $drv.modelo = [string]$u.DriverModel
                             $hw = [string]$u.DriverHardwareID
                             if ($hw) {
-                                if ($null -eq $pnp) { $pnp = @(Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue | Select-Object Name, HardwareID, CompatibleID) }
+                                if ($null -eq $pnp) { $pnp = @(Get-CimInstance Win32_PnPEntity -Filter "Present = TRUE" -ErrorAction SilentlyContinue | Select-Object Name, HardwareID, CompatibleID) }
                                 $m = $pnp | Where-Object { (@($_.HardwareID) + @($_.CompatibleID)) -contains $hw } | Select-Object -First 1
                                 if ($m) { $drv.dispositivo = [string]$m.Name }
                             }
@@ -74,12 +90,14 @@ switch ($p.accion) {
                     }
                     $cats = @($u.Categories | ForEach-Object { $_.Name })
                     $isDriver = ($u.Type -eq 2)
+                    $repeated = $recent[([string]$u.Identity.UpdateID + '/' + $u.Identity.RevisionNumber)]
                     $isUpgrade = ($cats -match 'Upgrades|Actualizaciones de características')
                     $wu.Add(@{
                         id          = $u.Identity.UpdateID
-                        titulo      = $u.Title
+                        titulo      = $(if ($repeated) { 'Ya instalada recientemente · comprueba el reinicio · ' + $u.Title } else { $u.Title })
                         tipo        = $(if ($isDriver) { 'driver' } elseif ($cats -match 'Security|Seguridad|Critical|Crítica') { 'seguridad' } else { 'windows' })
-                        opcional    = [bool]($u.BrowseOnly -or (Test-Preliminar $u))
+                        revision    = $u.Identity.RevisionNumber
+                        opcional    = [bool]($repeated -or $isDriver -or $u.BrowseOnly -or (Test-Preliminar $u))
                         grande      = [bool]$isUpgrade
                         tamano      = [int64]$u.MaxDownloadSize
                         kb          = (@($u.KBArticleIDs) -join ',')
@@ -104,18 +122,27 @@ switch ($p.accion) {
         $searcher = $s.CreateUpdateSearcher()
         Send-Progress 3 'Preparando actualizaciones...' 'Preparing updates...'
         $res = $searcher.Search('IsInstalled=0 and IsHidden=0')
+        $recent = Get-RLRecent $searcher
         $ids = @($p.ids)
         $sel = @()
         foreach ($u in $res.Updates) {
             $cats = @($u.Categories | ForEach-Object { $_.Name })
             if ($p.todos) {
-                if ($u.BrowseOnly -and $u.Type -ne 2) { continue }      # opcionales de Windows: no
-                if ($cats -match 'Upgrades') { continue }               # cambio de versión de Windows: solo a mano
+                if ($recent[([string]$u.Identity.UpdateID + '/' + $u.Identity.RevisionNumber)]) { continue }
+                if ($u.BrowseOnly -or $u.Type -eq 2) { continue }      # opcionales de Windows: no
+                if (($cats -match 'Upgrades|Actualizaciones de características') -or @($u.Categories | Where-Object CategoryID -eq '3689bdc8-b205-4af4-8d4a-a63924c5e9d5').Count) { continue }               # cambio de versión de Windows: solo a mano
                 if (Test-Preliminar $u) { continue }
                 $sel += $u
             } elseif ($ids -contains $u.Identity.UpdateID) { $sel += $u }
         }
         $results = New-Object System.Collections.Generic.List[object]
+        if (-not $p.todos) {
+            foreach ($id in $ids) {
+                if (-not @($sel | Where-Object { $_.Identity.UpdateID -eq $id }).Count) {
+                    $results.Add(@{id=$id;ok=$false;error='Ya no se ofrece esta actualización. Repite la búsqueda.'})
+                }
+            }
+        }
         $reboot = $false
         $n = 0
         foreach ($u in $sel) {
@@ -126,17 +153,18 @@ switch ($p.accion) {
                 if (-not $u.EulaAccepted) { $u.AcceptEula() }
                 $coll = New-Object -ComObject Microsoft.Update.UpdateColl
                 [void]$coll.Add($u)
-                $dl = $s.CreateUpdateDownloader(); $dl.Updates = $coll; [void]$dl.Download()
+                $dl = $s.CreateUpdateDownloader(); $dl.Updates = $coll; $download = $dl.Download()
+                if ($download.ResultCode -ne 2 -or -not $u.IsDownloaded) { throw "Descarga no confirmada por Windows Update" }
                 $inst = $s.CreateUpdateInstaller(); $inst.Updates = $coll
                 $r = $inst.Install()
                 if ($r.RebootRequired) { $reboot = $true }
-                $results.Add(@{ id = $u.Identity.UpdateID; titulo = $u.Title; ok = ($r.ResultCode -eq 2 -or $r.ResultCode -eq 3) })
+                $results.Add(@{ id = $u.Identity.UpdateID; titulo = $u.Title; ok = ($r.ResultCode -eq 2); parcial = ($r.ResultCode -eq 3); codigo = [int]$r.ResultCode; revision = $u.Identity.RevisionNumber; reinicio = [bool]$r.RebootRequired })
             } catch {
                 $results.Add(@{ id = $u.Identity.UpdateID; titulo = $u.Title; ok = $false; error = $_.Exception.Message })
             }
         }
         # Con el nombre de cada una: si algo deja de ir bien después (p. ej. un driver de gráfica), se sabe cuál fue
-        Write-RLLog ('Windows Update: ' + $sel.Count + ' instaladas, reinicio=' + $reboot + ': ' + (@($results | ForEach-Object { $_.titulo + $(if ($_.ok) { '' } else { ' (falló)' }) }) -join '; '))
+        Write-RLLog ('Windows Update: ' + $sel.Count + ' procesadas, reinicio=' + $reboot + ': ' + (@($results | ForEach-Object { $_.titulo + $(if ($_.ok) { '' } elseif ($_.parcial) { ' (con errores)' } else { ' (falló)' }) }) -join '; '))
         Send-Progress 100 'Listo' 'Done'
         Send-Result @{ resultados = $results.ToArray(); reinicio = $reboot }
     }
@@ -179,6 +207,9 @@ switch ($p.accion) {
         foreach ($id in $ids) {
             $n++
             Send-Progress ([int](100 * ($n - 1) / [Math]::Max(1, $ids.Count))) ("($n/$($ids.Count)) Actualizando $id...") ("($n/$($ids.Count)) Updating $id...")
+            if ($id -match '^(ElectronicArts\.|EA\.Desktop|EA\.EAapp)' -or $id -notmatch '^[a-z0-9][a-z0-9.+_-]+$') {
+                $results.Add(@{ id = $id; ok = $false; mensaje = 'Usa el actualizador del fabricante.' }); continue
+            }
             $null = & $wg upgrade --id $id -e @common 2>&1
             $results.Add(@{ id = $id; ok = ($LASTEXITCODE -eq 0); codigo = $LASTEXITCODE })
         }

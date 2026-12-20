@@ -312,11 +312,13 @@ try {
     if ($guid) {
         Send-Log 'paso' 'Ejecutando su desinstalador (Windows Installer) en silencio' 'Running its uninstaller (Windows Installer) silently' "msiexec.exe /x $guid /qn"
         $proc = Start-Process -FilePath "$env:windir\System32\msiexec.exe" -ArgumentList "/x $guid /qn /norestart" -PassThru -WindowStyle Hidden
-        $proc.WaitForExit()
+        if (-not $proc.WaitForExit(600000)) { $result.mensaje='Windows Installer sigue en curso. Comprueba el resultado antes de volver a intentar.'; Send-Result $result; return }
         $code = $proc.ExitCode
         if ($code -eq 3010 -or $code -eq 1641) { $result.reinicio = $true }
+        if ($code -eq 1618) { $result.mensaje='Hay otra instalación en curso. Espera a que termine y vuelve a intentar.'; Send-Result $result; return }
+        if ($code -eq 1603) { Send-Log 'aviso' 'Windows Installer devolvió 1603. Cierra el programa y revisa sus permisos.' }
         if ($code -in 0, 3010, 1641) { $result.ok = $true; $result.metodo = 'msi' }
-        elseif ($code -in 1605, 1614 -and $cmd -match 'msiexec') { $result.ok = $true; $result.metodo = 'msi' }   # ya no estaba
+        elseif (($code -in 1605, 1614) -and $cmd -match 'msiexec' -and (Test-Gone $key)) { $result.ok = $true; $result.metodo = 'msi' }   # ya no estaba
         else { Send-Log 'info' ('Windows Installer no pudo (código ' + $code + '): pruebo con su desinstalador') ('Windows Installer could not (code ' + $code + ')') }
     }
 

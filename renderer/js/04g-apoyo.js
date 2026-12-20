@@ -10,7 +10,7 @@ async function apoyoGuardar(cambios) { S.settings = await rl.setSettings({ apoyo
 // Se llama al terminar algo que salió bien, con la frase del logro ("Acabas de liberar 6,7 GB.")
 async function apoyoOfrecer(logro) {
   const a = apoyoDatos(), ahora = Date.now();
-  if (S.info.demo === false && !S.info.paypal) return;
+  if (S.info.demo === false && !window.rlSupport.methods(S.info).length) return;
   if (!S.settings.primerUso) { S.settings = await rl.setSettings({ primerUso: ahora }); return; }
   if (apoyoDono() || ahora < (a.proxima || 0) || ahora - S.settings.primerUso < APOYO.PRIMERA_SEMANA * DIA || jugando()) return;
   S.apoyo = { logro };

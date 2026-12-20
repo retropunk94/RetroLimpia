@@ -56,12 +56,13 @@ const TOUR_NUEVO = [[null, '✨', 'Lo nuevo de RetroLimpia 4.0', "What's new in 
   'Un repaso rápido de <b>lo que llega en esta versión</b>. Menos de un minuto.', 'A quick look at <b>what is new in this version</b>. Less than a minute.']];
 function startTour(soloNuevo) {
   tourList = soloNuevo ? TOUR_NUEVO.concat(TOUR.filter((t) => t[6]), [TOUR[TOUR.length - 1]]) : TOUR;
+  if(window.six) tourList=window.six.tour(TOUR,soloNuevo);
   tourStep = 0; S.view = 'inicio'; render(); $('#tour').classList.remove('hidden'); renderTour();
 }
 async function endTour(skipped) {
   $('#tour').classList.add('hidden'); $('#tour').innerHTML = '';
   S.view = 'inicio'; render();
-  S.settings = await rl.setSettings({ tourVisto: true });
+  S.settings = await rl.setSettings({ tourVisto: true, ...(window.six ? { tourVersion:S.info.version,mascotaPresentada:true } : {}) });
   if (skipped) toast(L('Tour saltado. Puedes verlo cuando quieras en Ajustes.', 'Tour skipped. You can watch it any time in Settings.'));
   if (!S.settings.recordatoriosPreguntado) showReminders();
 }
@@ -83,7 +84,7 @@ function renderTour() {
   $('#tour').innerHTML = `${target ? spot : '<div class="tour-dim"></div>'}
     <div class="tour-card ${target ? 'side' : 'center'}" style="${pos}">
       ${target && !abajo ? `<div class="tour-arrow" style="top:${Math.max(18, target.getBoundingClientRect().top - Math.max(16, Math.min(window.innerHeight - 330, target.getBoundingClientRect().top - 40)) + target.getBoundingClientRect().height / 2 - 9)}px"></div>` : ''}
-      <div class="tour-ico">${ico}</div>
+      <div class="tour-ico">${window.six ? window.six.tourHead(tourStep) : ico}</div>
       <h3>${L(tes, ten)}</h3>
       <p>${L(des, den)}</p>
       <div class="tour-dots">${tourList.map((_, i) => `<i class="${i === tourStep ? 'on' : i < tourStep ? 'done' : ''}"></i>`).join('')}</div>
@@ -91,7 +92,7 @@ function renderTour() {
         ${last ? '' : `<button class="link" data-tour="skip">${L('Saltar tour', 'Skip tour')}</button>`}
         <span style="flex:1"></span>
         ${first ? '' : `<button class="btn small ghost" data-tour="back">${L('Atrás', 'Back')}</button>`}
-        <button class="btn small primary" data-tour="next">${first ? L('Empezar el tour', 'Start the tour') : last ? L('¡A revisar mi PC!', "Let's check my PC!") : L('Siguiente', 'Next')} ${last ? '' : '→'}</button>
+        <button class="btn small primary" data-tour="next">${first ? L('Empezar el tour', 'Start the tour') : last ? L('Ir al inicio', 'Go to home') : L('Siguiente', 'Next')} ${last ? '' : '→'}</button>
       </div>
       ${first ? '' : `<div class="tour-count">${tourStep} / ${tourList.length - 1}</div>`}
     </div>`;

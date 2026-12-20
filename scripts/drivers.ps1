@@ -25,7 +25,7 @@ if ($p.accion -eq 'reparar') {
     #  1) apagarlo y encenderlo  2) reinstalar su driver (solo aparatos externos o no críticos)  3) volver a detectar el hardware
     # Nunca borra drivers del sistema ni toca discos, procesador, placa base ni la tarjeta gráfica.
     $id = [string]$p.id
-    $dev = Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue | Where-Object { $_.DeviceID -eq $id } | Select-Object -First 1
+    $dev = Get-CimInstance Win32_PnPEntity -Filter "Present = TRUE" -ErrorAction SilentlyContinue | Where-Object { $_.DeviceID -eq $id } | Select-Object -First 1
     if (-not $dev) { Send-Result @{ ok = $false; mensaje = 'Ese dispositivo ya no está conectado.' }; return }
     $nombre = $(if ($dev.Name) { [string]$dev.Name } else { $id })
     $clase = [string]$dev.PNPClass
@@ -34,7 +34,7 @@ if ($p.accion -eq 'reparar') {
     $criticas = '^(System|Computer|Processor|SCSIAdapter|HDC|DiskDrive|Volume|VolumeSnapshot|Display|Firmware|SecurityDevices|Battery|Net)$'
     $reinstalable = '^(USB|HIDClass|Bluetooth|Media|AudioEndpoint|Camera|Image|Mouse|Keyboard|XnaComposite|XboxComposite|Biometric|Ports|Printer|SoftwareDevice|Sensor|WPD|SmartCardReader|MultiFunction|)$'
     $pasos = New-Object System.Collections.Generic.List[string]
-    function Estado { $d = Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue | Where-Object { $_.DeviceID -eq $id } | Select-Object -First 1; if ($d) { [int]$d.ConfigManagerErrorCode } else { -1 } }
+    function Estado { $d = Get-CimInstance Win32_PnPEntity -Filter "Present = TRUE" -ErrorAction SilentlyContinue | Where-Object { $_.DeviceID -eq $id } | Select-Object -First 1; if ($d) { [int]$d.ConfigManagerErrorCode } else { -1 } }
     function PnpUtil([string[]]$a) {
         try {
             $pr = Start-Process -FilePath "$env:SystemRoot\System32\pnputil.exe" -ArgumentList $a -WindowStyle Hidden -PassThru
@@ -71,7 +71,7 @@ if ($p.accion -eq 'reparar') {
     }
     # -1: el aparato cambió de identificador al reinstalarse; se busca otra vez por nombre
     if ($ahora -eq -1) {
-        $n2 = Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue | Where-Object { $_.Name -eq $nombre } | Select-Object -First 1
+        $n2 = Get-CimInstance Win32_PnPEntity -Filter "Present = TRUE" -ErrorAction SilentlyContinue | Where-Object { $_.Name -eq $nombre } | Select-Object -First 1
         $ahora = $(if ($n2) { [int]$n2.ConfigManagerErrorCode } else { -1 })
     }
     $ok = ($ahora -eq 0)
@@ -108,7 +108,7 @@ $drivers = @(Get-CimInstance Win32_PnPSignedDriver -ErrorAction SilentlyContinue
 })
 
 Send-Progress 60 'Buscando dispositivos con problemas...' 'Looking for devices with problems...'
-$problems = @(Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue | Where-Object { $_.ConfigManagerErrorCode -and $_.ConfigManagerErrorCode -ne 0 -and $_.ConfigManagerErrorCode -ne 22 } | ForEach-Object {
+$problems = @(Get-CimInstance Win32_PnPEntity -Filter "Present = TRUE" -ErrorAction SilentlyContinue | Where-Object { $_.ConfigManagerErrorCode -and $_.ConfigManagerErrorCode -ne 0 -and $_.ConfigManagerErrorCode -ne 22 } | ForEach-Object {
     @{ dispositivo = $(if ($_.Name) { $_.Name } else { $_.DeviceID }); codigo = [int]$_.ConfigManagerErrorCode; clase = [string]$_.PNPClass; id = $_.DeviceID }
 })
 

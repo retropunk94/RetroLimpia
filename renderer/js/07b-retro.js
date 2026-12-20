@@ -19,6 +19,7 @@ const RETRO = { flash: null, flashHasta: 0, globo: null, globoHasta: 0, ultimoUs
 
 // Dibujo: el icono de RetroLimpia con el ojo según el ánimo
 function retroSVG(animo) {
+  if (window.six) return window.six.robot(animo);
   const ojo = {
     normal: '<circle cx="50" cy="50" r="22" fill="#fff"/><circle class="rt-pupila" cx="50" cy="50" r="10" fill="#0f0d1c"/>',
     piensa: '<circle cx="50" cy="50" r="22" fill="#fff"/><circle class="rt-pupila rt-mira" cx="50" cy="50" r="10" fill="#0f0d1c"/>',
@@ -62,12 +63,12 @@ function renderRetro() {
   if (modo === 'off') { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'retro'; document.body.appendChild(el); }
   const animo = modo === 'tranquila' ? 'normal' : animoActual();
-  const presentar = !S.settings.mascotaPresentada && modo === 'activa' && S.settings.tourVisto && $('#tour').classList.contains('hidden');
+  const presentar = !window.six && !S.settings.mascotaPresentada && modo === 'activa' && S.settings.tourVisto && $('#tour').classList.contains('hidden');
   const globo = presentar
     ? `<div class="rt-globo"><b>${L('¡Hola! Soy Retro 👋', "Hi! I'm Retro 👋")}</b><span>${L('Te acompaño mientras cuidas tu PC: te aviso cómo va todo y te doy consejos. Si te molesto, me escondo.', 'I keep you company while you look after your PC: I show how things are going and give tips. If I bother you, I can hide.')}</span><div class="rt-btns"><button class="btn small primary" data-act="retroOk">${L('¡Hola, Retro!', 'Hi, Retro!')}</button><button class="btn small ghost" data-act="retroTranquila">${L('Solo quieto', 'Just stay still')}</button><button class="btn small ghost" data-act="retroOff">${L('Esconder a Retro', 'Hide Retro')}</button></div></div>`
     : (modo === 'activa' && RETRO.globo && Date.now() < RETRO.globoHasta ? `<div class="rt-globo corto" role="status">${esc(RETRO.globo)}</div>` : '');
   // Solo se redibuja si algo cambió (así no gasta nada en cada repintado de la ventana)
-  const clave = modo + animo + globo + S.settings.idioma;
+  const clave = (window.six?.styleKey() || '') + modo + animo + globo + S.settings.idioma;
   if (el.dataset.k === clave) return;
   el.dataset.k = clave;
   el.className = 'retro ' + (modo === 'tranquila' ? 'quieto' : 'vivo') + ' a-' + animo;
@@ -75,6 +76,7 @@ function renderRetro() {
 }
 
 function retroMenu() {
+  if(window.six) return window.six.show("guide");
   $('#modal').innerHTML = `<div class="modal" role="dialog" aria-modal="true" style="width:min(460px,92vw)">
     <h2>${L('Retro, tu acompañante', 'Retro, your companion')}</h2>
     <p class="lead">${L('Elige cómo quieres a Retro. Puedes cambiarlo cuando quieras en Ajustes.', 'Choose how you want Retro. You can change it any time in Settings.')}</p>

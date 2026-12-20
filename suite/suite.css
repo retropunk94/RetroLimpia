@@ -1,0 +1,92 @@
+#quickHome {
+  border: 1px solid #70ebd8;
+  border-radius: 9px;
+  padding: 5px 14px;
+  background: #153232;
+  color: #9ff4e7;
+  font: 600 13px "Segoe UI";
+  cursor: pointer;
+  white-space: nowrap;
+  margin: 0 10px;
+  flex-shrink: 0;
+}
+.win-btns {
+  display: none !important;
+}
+.titlebar {
+  background: #141223 !important;
+}
+#nav {
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+#main {
+  min-width: 0;
+  overflow: auto;
+}
+#main a,
+#main .grow,
+.banner {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+@media (max-width: 900px) {
+  .sidebar {
+    width: 175px !important;
+    min-width: 155px !important;
+  }
+  .sidebar button {
+    font-size: 12px !important;
+  }
+  .grid.c2,
+  .grid.c3,
+  .grid.c4 {
+    grid-template-columns: 1fr !important;
+  }
+  .titlebar-status {
+    display: none;
+  }
+  #quickHome {
+    margin-left: auto;
+  }
+  .view {
+    padding: 14px !important;
+    min-width: 0;
+  }
+  .row,
+  .banner {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 680px) {
+  .layout {
+    display: flex !important;
+    flex-direction: column;
+  }
+  .sidebar {
+    display: flex !important;
+    flex-flow: row nowrap;
+    min-height: 51px;
+    max-height: 60px;
+    width: 100% !important;
+    overflow-x: auto !important;
+  }
+  .sidebar .nav-item {
+    flex: 0 0 auto;
+    width: auto;
+    white-space: nowrap;
+  }
+  .main {
+    flex: 1;
+    min-height: 0;
+  }
+  .brand .ver {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RetroLimpia — Limpia tu PC, quita el bloatware y actualiza drivers gratis</title>
-<meta name="description" content="RetroLimpia es un programa gratis y de código abierto para Windows: limpia archivos basura, desinstala bloatware sin dejar restos, revisa drivers y hardware, apaga anuncios de Windows y tiene Modo Juego. En español y pensado para quien no sabe de informática.">
+<title>RetroLimpia 6 — Limpia tu PC, quita el bloatware y actualiza drivers gratis</title>
+<meta name="description" content="RetroLimpia 6 es un programa gratis y de código abierto para Windows: limpia archivos basura, desinstala bloatware sin dejar restos, revisa drivers y hardware, apaga anuncios de Windows y tiene Modo Juego. En español y pensado para quien no sabe de informática.">
 <meta name="keywords" content="limpiar pc, limpiador windows gratis, quitar bloatware, desinstalar sin restos, actualizar drivers, optimizar windows 11, alternativa ccleaner, pc manager, modo juego, retrolimpia">
 <link rel="canonical" href="https://retropunk94.github.io/RetroLimpia/">
 <meta name="theme-color" content="#0d0b1a">
@@ -15,13 +15,13 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_ES">
 <meta property="og:site_name" content="RetroLimpia">
-<meta property="og:title" content="RetroLimpia — Deja tu PC como nuevo">
+<meta property="og:title" content="RetroLimpia 6 — Deja tu PC como nuevo">
 <meta property="og:description" content="Gratis, de código abierto y en español. Limpia, quita bloatware sin restos, revisa drivers, apaga anuncios de Windows y Modo Juego.">
 <meta property="og:url" content="https://retropunk94.github.io/RetroLimpia/">
 <meta property="og:image" content="https://retropunk94.github.io/RetroLimpia/img/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"SoftwareApplication","name":"RetroLimpia","operatingSystem":"Windows 10, Windows 11","applicationCategory":"UtilitiesApplication","inLanguage":["es","en"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"downloadUrl":"https://github.com/retropunk94/RetroLimpia/releases/latest","softwareVersion":"4.0.0","license":"https://www.gnu.org/licenses/gpl-3.0.html","author":{"@type":"Person","name":"Retropunk94"},"description":"Limpiador gratuito y de código abierto para Windows: limpieza, bloatware sin restos, drivers, privacidad y Modo Juego."}
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"RetroLimpia","operatingSystem":"Windows 10, Windows 11","applicationCategory":"UtilitiesApplication","inLanguage":["es","en"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"downloadUrl":"https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.0/RetroLimpia-6.0.0-x64-setup.exe","softwareVersion":"6.0.0","license":"https://www.gnu.org/licenses/gpl-3.0.html","author":{"@type":"Person","name":"Retropunk94"},"description":"Limpiador gratuito y de código abierto para Windows: limpieza, bloatware sin restos, drivers, privacidad y Modo Juego."}
 </script>
 <style>
 @font-face { font-family: 'Audiowide'; src: url('img/audiowide.woff2') format('woff2'); font-display: swap; }
@@ -100,28 +100,43 @@ footer a { color: var(--muted); }
   th:not(:first-child), td:not(:first-child) { width: 90px; padding: 12px 8px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+.edition { color:var(--cyan); font-size:13px; font-weight:700; letter-spacing:.14em; margin-bottom:15px }
+.hero .shot { transform:rotate(1deg); }
+.hero .shot img { width:100% }
+section, [id] { scroll-margin-top:76px }
+@media (max-width: 480px) {
+  .nav .wrap { gap:8px; justify-content:space-between; padding-inline:12px }
+  .brand { font-size:15px;gap:5px }
+  .btn.small { padding:8px 10px; font-size:13px }
+  .hero .wrap { grid-template-columns:minmax(0,1fr) }
+  .hero h1 {font-size:clamp(29px,8vw,36px)}
+  .cta .btn {padding-inline:12px}
+}
 </style>
 </head>
 <body>
 <header class="nav"><div class="wrap">
   <a class="brand" href="#"><img src="img/icon-180.png" alt="" width="30" height="30">RetroLimpia</a>
-  <nav><a href="#que-hace">Qué hace</a><a href="#modo-juego">Modo Juego</a><a href="#comparativa">vs PC Manager</a><a href="#preguntas">Preguntas</a></nav>
-  <a class="btn small" href="https://github.com/retropunk94/RetroLimpia/releases/latest" data-descarga>Descargar</a>
+  <nav><a href="#que-hace">Qué hace</a><a href="#modo-juego">Modo Juego</a><a href="#novedades">Novedades</a><a href="#preguntas">Preguntas</a></nav>
+  <a class="btn small" href="https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.0/RetroLimpia-6.0.0-x64-setup.exe" data-descarga>Descargar</a>
 </div></header>
 
 <main>
 <section class="hero"><div class="wrap">
   <div>
+    <div class="edition">RETROLIMPIA 6.0.0 · WINDOWS</div>
     <h1>Deja tu PC <span class="grad">como nuevo</span></h1>
     <p class="lead">Limpia la basura, quita los programas que sobran <b>sin dejar restos</b>, revisa drivers y hardware, apaga los anuncios de Windows y prepara el PC para jugar. Todo con un botón y explicado en palabras sencillas.</p>
-    <div class="badges"><span>✔ Gratis para siempre</span><span>✔ Código abierto</span><span>✔ Sin anuncios ni telemetría</span><span>✔ Todo se puede deshacer</span><span>✔ En español</span></div>
+    <div class="badges"><span>✔ Gratis para siempre</span><span>✔ Código abierto</span><span>✔ Sin anuncios ni telemetría</span><span>✔ Modo ligero</span><span>✔ En español</span></div>
     <div class="cta">
-      <a class="btn" href="https://github.com/retropunk94/RetroLimpia/releases/latest" data-descarga>⬇ Descargar para Windows <span data-version></span></a>
+      <a class="btn" href="https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.0/RetroLimpia-6.0.0-x64-setup.exe" data-descarga>⬇ Descargar para Windows x64</a>
       <a class="btn ghost" href="https://discord.gg/55zDGujkgU">💬 Comunidad en Discord</a>
     </div>
-    <p class="note">Windows 10 y 11 · Se instala como cualquier programa y después se actualiza solo · <a href="#windows-avisa">¿Windows te avisa al instalar?</a></p>
+    <p class="note">Windows 10 y 11 · Otras versiones del instalador para <a href="https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.0/RetroLimpia-6.0.0-x86-setup.exe">32 bits</a> y <a href="https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.0/RetroLimpia-6.0.0-arm64-setup.exe">ARM64</a>.</p>
+    <p class="note"><b>¿Ya tienes la 4.0.15?</b> Ábrela con Internet y deja que termine la cuenta atrás de la 4.0.16. Es el paso automático a la 6. No desinstales tu versión.</p>
+    <a href="#windows-avisa">¿Windows te avisa al instalar?</a>
   </div>
-  <video autoplay muted loop playsinline preload="metadata" poster="img/logo-poster.jpg" aria-label="Logo animado de RetroLimpia"><source src="img/logo.mp4" type="video/mp4"></video>
+  <div class="shot"><img src="img/estreno-6.png" alt="Retro presenta las novedades al terminar la actualización a RetroLimpia 6" width="607" height="455"></div>
 </div></section>
 
 <section id="que-hace" class="alt"><div class="wrap">
@@ -133,72 +148,55 @@ footer a { color: var(--muted); }
     <div class="card"><div class="ico">🧹</div><h3>Limpieza profunda</h3><p>Temporales, caché de Windows Update, navegadores y caché de juegos (shaders, Steam, Discord). Nunca toca tus fotos, documentos ni contraseñas.</p></div>
     <div class="card"><div class="ico">🔌</div><h3>Drivers y actualizaciones</h3><p>Ve qué dispositivo falla, haz copia de tus drivers y actualiza Windows y tus programas de una vez. Solo de fuentes oficiales.</p></div>
     <div class="card"><div class="ico">🛡️</div><h3>Privacidad</h3><p>Apaga los anuncios del menú Inicio, las apps que se instalan solas y el envío de datos opcional. Cada interruptor explicado.</p></div>
-    <div class="card"><div class="ico">🛟</div><h3>Todo se puede deshacer</h3><p>Punto de restauración antes de cada cambio y cuarentena de 7 días: si algo deja de funcionar, lo devuelves con un clic.</p></div>
+    <div class="card"><div class="ico">🛟</div><h3>Opciones de recuperación</h3><p>Revisa la cuarentena y los puntos de restauración disponibles. Algunos cambios son permanentes.</p></div>
   </div>
 </div></section>
 
 <section><div class="wrap">
-  <h2>Novedades de la <span class="grad">versión 4.0</span></h2>
+  <h2 id="novedades">RetroLimpia 6 <span class="grad">desde cero</span></h2>
+  <p class="lead">Después de muchas noches de trabajo, reconstruí el motor en Rust y renové la interfaz con Tauri. Tus herramientas siguen a mano y Retro te acompaña en cada paso.</p>
+  <div class="grid3">
+    <div class="card"><h3>Encuentra espacio</h3><p>Elige una carpeta, localiza lo que más pesa y revisa los archivos duplicados antes de decidir qué hacer.</p></div>
+    <div class="card"><h3>Compara el rendimiento</h3><p>Guarda una medición, haz un cambio y vuelve a medir con los mismos programas abiertos.</p></div>
+    <div class="card"><h3>Hazlo tuyo</h3><p>Elige entre seis temas y cinco perfiles. Ordena tus favoritos, ajusta las animaciones y pide consejos a Retro.</p></div>
+  </div>
+  <h2 style="margin-top:52px">Herramientas que ya conoces</h2>
+  <p class="note">Las siguientes capturas corresponden a la versión anterior.</p>
   <div class="feat" id="modo-juego">
-    <div><span class="tag">Nuevo</span><h3>🎮 Modo Juego</h3>
+    <div><h3>🎮 Modo Juego</h3>
       <p class="lead">Antes de jugar, cierra <b>solo lo que tú elijas</b>, pone el PC a máxima potencia y pausa lo que molesta. Al terminar, un botón lo deja todo como estaba.</p>
       <ul><li>Tres intensidades: Suave, Equilibrado y A tope.</li><li>OBS, Discord, Steam y tus periféricos nunca se tocan.</li><li>Funciona con cualquier juego o emulador: añade su .exe y se activa solo al abrirlo.</li><li>Si un programa te pregunta "¿guardar cambios?", no lo cierra a la fuerza.</li></ul></div>
     <div class="shot"><img src="img/modo-juego.webp" alt="Pantalla del Modo Juego de RetroLimpia" loading="lazy" width="1920" height="1200"></div>
   </div>
   <div class="feat">
-    <div><span class="tag">Nuevo</span><h3>✨ Acabo de formatear</h3>
+    <div><h3>✨ Acabo de formatear</h3>
       <p class="lead">¿Windows recién instalado? Pasos en orden para dejarlo listo en un rato.</p>
       <ul><li>Drivers y actualizaciones de Windows.</li><li>Tus programas de siempre instalados solos (VLC, 7-Zip, Steam, Discord, Brave...), cada uno explicado en una frase.</li><li>Quitar lo que sobra, apagar anuncios y guardar ese momento por si algo falla.</li></ul></div>
     <div class="shot"><img src="img/formatear.webp" alt="Asistente Acabo de formatear" loading="lazy" width="1920" height="1200"></div>
   </div>
   <div class="feat">
-    <div><span class="tag">Nuevo</span><h3>💙 ¿Por qué se reinició mi PC?</h3>
+    <div><h3>💙 ¿Por qué se reinició mi PC?</h3>
       <p class="lead">Traduce lo que apunta Windows: cada pantallazo azul con su causa probable, los apagados de golpe y los reinicios de Windows Update de los últimos 30 días.</p></div>
     <div class="shot"><img src="img/reinicios.webp" alt="Explicación de reinicios y pantallazos azules" loading="lazy" width="1920" height="1200"></div>
   </div>
   <div class="feat">
-    <div><span class="tag">Nuevo</span><h3>📂 Restos de programas antiguos</h3>
+    <div><h3>📂 Restos de programas antiguos</h3>
       <p class="lead">Encuentra carpetas vacías, accesos directos rotos y programas "fantasma" que dejaron cosas que desinstalaste hace tiempo, aunque no fuera con RetroLimpia. Todo pasa por la cuarentena.</p></div>
     <div class="shot"><img src="img/restos.webp" alt="Restos de programas antiguos" loading="lazy" width="1920" height="1200"></div>
   </div>
   <div class="feat">
     <div><span class="tag">Siempre ligero</span><h3>🐢 Funciona hasta en PCs lentos</h3>
-      <p class="lead">No gasta procesador mientras no lo usas y, si tu equipo tiene poca memoria, se aligera solo: sin animaciones y trabajando con menos prioridad para que el PC siga respondiendo.</p></div>
+      <p class="lead">Si tu equipo tiene poca memoria, se aligera solo: sin animaciones y trabajando con menos prioridad para que el PC siga respondiendo.</p></div>
     <div class="shot"><img src="img/inicio.webp" alt="Pantalla de inicio de RetroLimpia con historial de salud" loading="lazy" width="1920" height="1200"></div>
   </div>
 </div></section>
 
-<section id="comparativa" class="alt"><div class="wrap">
-  <h2>RetroLimpia vs <span class="grad">Microsoft PC Manager</span></h2>
-  <p class="lead">PC Manager es una buena herramienta básica. RetroLimpia va más allá en lo que más se nota.</p>
-  <table>
-    <thead><tr><th></th><th>RetroLimpia</th><th>PC Manager</th></tr></thead>
-    <tbody>
-      <tr><td>Limpieza de temporales</td><td><span class="si">✔</span></td><td><span class="si">✔</span></td></tr>
-      <tr><td>Programas que arrancan con Windows</td><td><span class="si">✔</span></td><td><span class="si">✔</span></td></tr>
-      <tr><td>Desinstalar en silencio y quitar los restos</td><td><span class="si">✔</span></td><td><span class="no">✖</span></td></tr>
-      <tr><td>Restos de programas desinstalados hace tiempo</td><td><span class="si">✔</span></td><td><span class="no">✖</span></td></tr>
-      <tr><td>Apagar anuncios y envío de datos de Windows</td><td><span class="si">✔</span></td><td><span class="no">✖</span></td></tr>
-      <tr><td>Drivers: problemas, copia de seguridad, fuentes oficiales</td><td><span class="si">✔</span></td><td><span class="no">✖</span></td></tr>
-      <tr><td>Actualizar todos tus programas de una vez</td><td><span class="si">✔</span></td><td><span class="no">✖</span></td></tr>
-      <tr><td>Salud y desgaste de los discos</td><td><span class="si">✔</span></td><td><span class="no">✖</span></td></tr>
-      <tr><td>Pantallazos azules explicados</td><td><span class="si">✔</span></td><td><span class="no">✖</span></td></tr>
-      <tr><td>Modo Juego con emuladores</td><td><span class="si">✔</span></td><td><span class="no">✖</span></td></tr>
-      <tr><td>Asistente tras formatear</td><td><span class="si">✔</span></td><td><span class="no">✖</span></td></tr>
-      <tr><td>Cuarentena de 7 días para deshacer</td><td><span class="si">✔</span></td><td><span class="no">✖</span></td></tr>
-      <tr><td>Código abierto</td><td><span class="si">✔</span></td><td><span class="no">✖</span></td></tr>
-    </tbody>
-  </table>
-  <p class="small">Comparado con PC Manager en noviembre de 2026. Si Microsoft añade algo, avísanos en Discord y lo corregimos.</p>
-</div></section>
-
-<section id="preguntas"><div class="wrap">
+<section id="preguntas" class="alt"><div class="wrap">
   <h2>Preguntas <span class="grad">frecuentes</span></h2>
-  <details id="windows-avisa"><summary>¿Por qué Windows dice "Windows protegió su PC" al instalarlo?</summary><p>Es normal y no significa que tenga un virus: RetroLimpia no tiene una firma digital de pago (cuesta cientos de dólares al año). Pulsa <b>Más información → Ejecutar de todas formas</b>. Puedes comprobar el archivo en VirusTotal y comparar su huella con el archivo SHA256.txt de cada versión. <a href="https://github.com/retropunk94/RetroLimpia/blob/main/docs/POR-QUE-AVISA-WINDOWS.md">Te lo explicamos con detalle aquí</a>.</p></details>
-  <details><summary>¿Es gratis de verdad?</summary><p>Sí, gratis para siempre, sin anuncios, sin versión "Pro" y sin enviar tus datos a ningún sitio. Es de código abierto (licencia GPL-3.0): cualquiera puede ver exactamente qué hace, y nadie puede cerrarlo ni venderlo como suyo sin compartir su código. Si te ayuda, puedes apoyarlo con una donación.</p></details>
-  <details><summary>¿Puede romper algo de mi PC?</summary><p>Está hecho para que no: nunca toca las carpetas de Windows ni tus documentos, los drivers y piezas del sistema están protegidos, crea un punto de restauración antes de cada cambio y todo lo que quita pasa 7 días en una cuarentena desde la que lo devuelves con un clic.</p></details>
-  <details><summary>¿Funciona en un PC viejo o lento?</summary><p>Sí. No gasta procesador mientras no lo usas y, en equipos con poca memoria o pocos núcleos, activa solo un modo ligero. Puedes forzarlo en Ajustes.</p></details>
-  <details><summary>¿Se actualiza solo?</summary><p>Sí. Descarga solo lo que cambió, se instala, se vuelve a abrir y te enseña las novedades.</p></details>
+  <details id="windows-avisa"><summary>¿Por qué aparece un aviso de Windows?</summary><p>El instalador no tiene firma de editor de Windows. Comprueba que procede del <a href="https://github.com/retropunk94/RetroLimpia/releases/tag/v6.0.0">repositorio oficial</a>. Si Windows bloquea la instalación, conserva las protecciones y consulta en Discord.</p></details>
+  <details><summary>¿Es gratis?</summary><p>Sí. El proyecto es de código abierto y las aportaciones son voluntarias.</p></details>
+  <details><summary>¿Qué sucede con mis ajustes de la 4.0.15?</summary><p>El puente importa los ajustes compatibles y conserva el perfil anterior. Si hay una tarea en curso, un juego o un aviso pendiente, la actualización puede esperar. Al terminar verás el tour de la 6.</p></details>
+  <details><summary>¿Por qué Windows puede mostrar RetroLimpia 5?</summary><p>El instalador mantiene ese nombre interno para reconocer instalaciones anteriores. Dentro de la aplicación verás la versión 6.0.0.</p></details>
   <details><summary>Algo no funciona, ¿qué hago?</summary><p>Dentro del programa tienes <b>🐞 Reportar un problema</b>: envía el registro (sin tu nombre ni el del PC) y, si quieres, una captura. También puedes preguntar en el <a href="https://discord.gg/55zDGujkgU">Discord de la comunidad</a>.</p></details>
 </div></section>
 
@@ -206,10 +204,12 @@ footer a { color: var(--muted); }
   <h2>¿Listo para dejar tu PC <span class="grad">como nuevo</span>?</h2>
   <p class="lead" style="margin:0 auto">Descárgalo, pulsa "Revisar mi PC" y deja que RetroLimpia haga el trabajo.</p>
   <div class="cta">
-    <a class="btn" href="https://github.com/retropunk94/RetroLimpia/releases/latest" data-descarga>⬇ Descargar gratis <span data-version></span></a>
-    <a class="btn ghost" href="https://streamelements.com/retropunk94/tip">❤ Apoyar el proyecto</a>
+    <a class="btn" href="https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.0/RetroLimpia-6.0.0-x64-setup.exe" data-descarga>⬇ Descargar gratis · x64</a>
+    <a class="btn ghost" href="https://ko-fi.com/retropunk94">Tarjeta · Ko-fi</a>
+    <a class="btn ghost" href="https://streamelements.com/retropunk94/tip">PayPal · StreamElements</a>
   </div>
 </div></section>
+<p class="note" style="text-align:center">Aportaciones voluntarias. La disponibilidad de pago con tarjeta depende del país y del proveedor.</p>
 </main>
 
 <footer><div class="wrap">
@@ -217,18 +217,5 @@ footer a { color: var(--muted); }
   <span><a href="https://github.com/retropunk94/RetroLimpia">GitHub</a> · <a href="https://discord.gg/55zDGujkgU">Discord</a> · <a href="https://github.com/retropunk94/RetroLimpia/releases">Todas las versiones</a></span>
 </div></footer>
 
-<script>
-// Enlace directo al instalador de la última versión (si GitHub no responde, se queda la página de descargas)
-fetch('https://api.github.com/repos/retropunk94/RetroLimpia/releases/latest').then(function (r) { return r.ok ? r.json() : null; }).then(function (rel) {
-  if (!rel || !rel.assets) return;
-  if (!/^v[0-9]+[.][0-9]+[.][0-9]+$/.test(rel.tag_name)) return;
-  var version = rel.tag_name.slice(1);
-  var name = 'RetroLimpia-' + version + '-x64-setup.exe';
-  if (version === '4.0.15') name = 'RetroLimpia-Instalador-4.0.15.exe';
-  var exe = rel.assets.find(function (a) { return a.name === name; });
-  if (exe) document.querySelectorAll('[data-descarga]').forEach(function (a) { a.href = exe.browser_download_url; });
-  if (rel.tag_name) document.querySelectorAll('[data-version]').forEach(function (s) { s.textContent = '· ' + rel.tag_name; });
-}).catch(function () {});
-</script>
 </body>
 </html>

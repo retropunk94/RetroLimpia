@@ -1,0 +1,18 @@
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+const {JSDOM} = require("../dist/qa/node_modules/jsdom");
+const version = require("../src-tauri/tauri.conf.json").version;
+const html = fs.readFileSync(process.argv[2] || "docs/index.html", "utf8");
+const doc = new JSDOM(html).window.document;
+const meta = JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent);
+const root = "https://github.com/retropunk94/RetroLimpia/releases/download/v"+version+"/RetroLimpia-"+version+"-";
+const exe = root+"x64-setup.exe";
+assert.equal(meta.softwareVersion, version);
+assert.equal(meta.downloadUrl, exe);
+assert.ok(doc.querySelectorAll("[data-descarga]").length >= 2);
+for (const a of doc.querySelectorAll("[data-descarga]")) assert.equal(a.href,exe);
+for (const arch of ["x64","x86","arm64"]) assert.ok(doc.querySelector('a[href="'+root+arch+'-setup.exe"]'));
+for (const a of doc.querySelectorAll('a[href^="#"]')) if (a.hash) assert.ok(doc.getElementById(a.hash.slice(1)),a.hash);
+for (const img of doc.images) assert.ok(fs.existsSync("docs/"+img.getAttribute("src")),img.src);
+assert.ok(!html.includes('RetroLimpia-Instalador-'));
+console.log("PASS Pages",version,"installer links, metadata, anchors and images");

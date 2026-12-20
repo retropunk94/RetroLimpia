@@ -2,6 +2,19 @@
   "_info": "Notas de cada versión. Se muestran en RetroLimpia después de actualizarse y en la página de la versión en GitHub. REGLA: cada versión nueva añade aquí sus notas, en palabras sencillas.",
   "versiones": [
     {
+      "version": "6.0.0",
+      "es": [
+        "Después de muchas noches de trabajo, reconstruí el motor con Rust y renové la interfaz con Tauri.",
+        "Busca archivos duplicados, compara el rendimiento antes y después de cada cambio y personaliza tu escritorio con seis temas y cinco perfiles.",
+        "Retro te guía paso a paso. A pedido de la comunidad, el botón Donar ofrece tarjeta a través de Ko-fi y PayPal a través de StreamElements. Gracias por apoyar el proyecto."
+      ],
+      "en": [
+        "After many nights of work, I rebuilt the engine in Rust and redesigned the interface with Tauri.",
+        "Find duplicate files, compare performance before and after changes and customize your dashboard with six themes and five profiles.",
+        "Retro guides you step by step. By popular request, Donate now offers cards through Ko-fi and PayPal through StreamElements. Thanks for supporting the project."
+      ]
+    },
+    {
       "version": "4.0.15",
       "fecha": "2026-12-06",
       "es": [

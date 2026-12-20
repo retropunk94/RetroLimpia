@@ -1,0 +1,489 @@
+(() => {
+  const api = window.__TAURI__.core;
+  const call = (op, arg = null) => api.invoke("desk", { op, arg });
+  const callbacks = {},
+    on = (k) => (fn) => {
+      (callbacks[k] ??= new Set()).add(fn);
+      return () => callbacks[k].delete(fn);
+    },
+    emit = (k, v) => callbacks[k]?.forEach((fn) => fn(v));
+  const defaults = {
+    idioma: "es",
+    modoExperto: false,
+    restosAutomaticos: true,
+    puntoRestauracion: true,
+    confianzaVista: false,
+    diasCuarentena: 7,
+    inicioWindows: false,
+    recordatoriosPreguntado: false,
+    frecuenciaDias: 3,
+    ultimaRevision: 0,
+    procesosAviso: false,
+    bandejaAvisada: false,
+    notificaciones: true,
+    tourVisto: false,
+    ultimoResumen: "",
+    relanzarEnBandeja: false,
+    ultimaVersion: "",
+    modoLigero: "auto",
+    mascota: "activa",
+    mascotaPresentada: false,
+    misJuegos: [],
+    juegoAuto: false,
+    juegoIntensidad: "equilibrado",
+    juegoCerrar: [],
+    juegoReabrir: true,
+    juegoPartidas: 0,
+    formateoPasos: {},
+    sonidoAvisos: true,
+    wgSolos: {},
+    wgOk: {},
+    wgNoAplica: {},
+  };
+  const portableKeys = [
+    "idioma",
+    "modoExperto",
+    "restosAutomaticos",
+    "puntoRestauracion",
+    "diasCuarentena",
+    "frecuenciaDias",
+    "modoLigero",
+    "mascota",
+    "misJuegos",
+    "juegoAuto",
+    "juegoIntensidad",
+    "juegoCerrar",
+    "juegoReabrir",
+  ];
+  function filter(x) {
+    const picked = {};
+    for (const k of portableKeys) {
+      if (x && Object.hasOwn(x, k) && typeof x[k] === typeof defaults[k])
+        picked[k] = x[k];
+    }
+    if (picked.misJuegos)
+      picked.misJuegos = Array.isArray(picked.misJuegos)
+        ? picked.misJuegos
+            .filter(
+              (g) =>
+                typeof g?.ruta === "string" &&
+                /^[a-z]:\\.*\.exe$/i.test(g.ruta),
+            )
+            .map((g) => ({
+              ruta: g.ruta,
+              nombre: String(g.nombre || "Juego").slice(0, 80),
+            }))
+            .slice(0, 100)
+        : [];
+    if (picked.juegoCerrar)
+      picked.juegoCerrar = Array.isArray(picked.juegoCerrar)
+        ? picked.juegoCerrar.filter(
+            (n) => typeof n === "string" && /^[\w .-]{1,60}$/.test(n),
+          )
+        : [];
+    for (let k of ["diasCuarentena", "frecuenciaDias"])
+      if (
+        k in picked &&
+        (!Number.isInteger(picked[k]) || picked[k] < 1 || picked[k] > 365)
+      )
+        delete picked[k];
+    return picked;
+  }
+  let config = { ...defaults },
+    test = false,
+    inUse = false,
+    pending = 0,
+    worker = false,
+    missing = 0,
+    serial = 0;
+  const ready = (async () => {
+    test = await api.invoke("self_test");
+    if (test) {
+      Object.assign(config, {
+        confianzaVista: true,
+        tourVisto: true,
+        recordatoriosPreguntado: true,
+        mascotaPresentada: true,
+      });
+      return;
+    }
+    let raw;
+    try {
+      raw = JSON.parse(localStorage.getItem("rl5Settings"));
+    } catch {}
+    const bridge = await call("bridge").catch(() => false);
+    const existing = raw && typeof raw === "object" && !Array.isArray(raw);
+    if (!existing || bridge) {
+      const old = await call("saved").catch(() => null);
+      // Never commit defaults over an unreadable Electron profile.
+      if (bridge && (!old || !Object.keys(old).length)) return;
+      const imported = filter(old);
+      if (bridge) {
+        for (const [key, initial] of Object.entries(defaults)) {
+          if (portableKeys.includes(key) || ["ultimaVersion","relanzarEnBandeja"].includes(key)) continue;
+          const v = old[key];
+          if (typeof v !== typeof initial || v === null || Array.isArray(v)) continue;
+          if (typeof v === "number" && (!Number.isSafeInteger(v) || v < 0)) continue;
+          imported[key] = v;
+        }
+        // A profile already used with 5.x takes priority, including explicit false.
+        raw = { ...imported, ...(existing ? raw : {}) };
+        if (!existing && raw.inicioWindows && !(await call("start", true))) return;
+      } else {
+        raw = { ...imported, juegoAuto: false, ultimaVersion: "" };
+      }
+      localStorage.rl5Settings = JSON.stringify(raw);
+      if (bridge) {
+        const persisted = JSON.parse(localStorage.rl5Settings);
+        const keys = Object.keys(imported);
+        if (!keys.every(k => JSON.stringify(raw[k]) === JSON.stringify(persisted[k]))) return;
+        await call("bridgeReady", { existing: !!existing, keys });
+      }
+    }
+    config = { ...defaults, ...raw };
+  })();
+  async function save(x) {
+    await ready;
+    let merged = { ...config, ...x };
+    if (!test) localStorage.rl5Settings = JSON.stringify(merged);
+    config = merged;
+    return { ...config };
+  }
+  const readOnly = new Set([
+    "listar",
+    "analizar",
+    "buscar",
+    "revisar",
+    "estado",
+  ]);
+  const queue = [],
+    inflight = new Map();
+  function drain() {
+    while (queue.length && pending < (config.modoLigero === "on" ? 1 : 3)) {
+      const task = queue.shift();
+      pending++;
+      task().finally(() => {
+        pending--;
+        drain();
+      });
+    }
+  }
+  function run(name, params = {}) {
+    const read =
+      readOnly.has(params.accion) ||
+      ["hardware", "reinicios", "programas", "restos", "residuos"].includes(
+        name,
+      );
+    const key = JSON.stringify([name, params]),
+      id = serial;
+    if (read && inflight.has(key)) return inflight.get(key);
+    const start = async () => {
+      if (test && name === "actualizaciones")
+        return { apps: [], windows: [], error: "Autoprueba sin conexión" };
+      if (
+        name === "limpieza" &&
+        params.accion === "limpiar" &&
+        !confirm(
+          config.idioma === "en"
+            ? "Advanced cleanup permanently deletes the selected files. Continue?"
+            : "La limpieza avanzada elimina definitivamente los archivos de las categorías seleccionadas. ¿Continuar?",
+        )
+      )
+        throw Error("CANCELADO");
+      if (read && id !== serial) throw Error("CANCELADO");
+      const progress = new api.Channel();
+      progress.onmessage = (p) => emit("progress", p);
+      try {
+        return await api.invoke("suite_run", { name, params, progress });
+      } catch (e) {
+        throw Error(String(e));
+      }
+    };
+    if (!read) return start();
+    const request = new Promise((resolve, reject) => {
+      queue.push(() => start().then(resolve, reject));
+      drain();
+    }).finally(() => inflight.delete(key));
+    inflight.set(key, request);
+    return request;
+  }
+  async function checkNow() {
+    const [junk, update] = await Promise.all([
+      run("limpieza", { accion: "analizar" }).catch(() => null),
+      run("actualizaciones", { accion: "buscar" }).catch(() => null),
+    ]);
+    let bytes = junk?.categorias
+      ?.filter((c) => c.color === "verde")
+      .reduce((s, c) => s + c.tamano, 0);
+    const msg = [
+      bytes == null ? "Cachés sin datos" : Math.round(bytes / 1048576) + " MiB",
+      !update || update.error
+        ? "Windows Update sin datos"
+        : (update.windows || []).filter((u) => !u.opcional && !u.grande)
+            .length + " de Windows",
+      !update?.wingetDisponible
+        ? "WinGet sin datos"
+        : (update.apps || []).length + " apps",
+    ].join(" · ");
+    await save({ ultimaRevision: Date.now(), ultimoResumen: msg });
+    emit("resumen", msg);
+    await call("notice", msg);
+    return msg;
+  }
+  async function tick() {
+    await ready;
+    if (test || worker || inUse || pending) return;
+    worker = true;
+    try {
+      if (
+        (config.juegoAuto && config.misJuegos?.length) ||
+        localStorage.autoGame5 === "1"
+      ) {
+        const list = config.misJuegos || [],
+          idx = await call(
+            "games",
+            list.map((g) => g.ruta),
+          ),
+          game = list[idx];
+        if (game) missing = 0;
+        if (game && config.juegoAuto && localStorage.autoGame5 !== "1") {
+          if (!(await run("modojuego", { accion: "estado" })).activo) {
+            const names = list.map((g) => g.ruta.split("\\").pop());
+            const r = await run("modojuego", {
+              accion: "activar",
+              auto: true,
+              intensidad: config.juegoIntensidad,
+              cerrar: config.juegoCerrar,
+              juego: names[idx],
+              juegos: names,
+            });
+            if (r.ok !== false && !r.yaActivo) {
+              localStorage.autoGame5 = "1";
+              emit("juego", {
+                activo: true,
+                juego: game.nombre,
+                estado: r.estado,
+              });
+            }
+          }
+        } else if (!game && localStorage.autoGame5 === "1" && ++missing >= 2) {
+          const status = await run("modojuego", { accion: "estado" });
+          if (status.activo && status.estado?.auto) {
+            const r = await run("modojuego", {
+              accion: "restaurar",
+              reabrir: config.juegoReabrir !== false,
+            });
+            if (r.ok === false) return;
+            await save({
+              juegoPartidas: Number(config.juegoPartidas || 0) + 1,
+            });
+            emit("juego", { activo: false, partidas: config.juegoPartidas });
+          }
+          delete localStorage.autoGame5;
+        }
+      }
+      if (
+        config.inicioWindows && localStorage.autoGame5 !== "1" && !document.querySelector("dialog[open]") &&
+        Date.now() - config.ultimaRevision >= config.frecuenciaDias * 86400000
+      )
+        await checkNow();
+    } catch (e) {
+      await call(
+        "notice",
+        "No se completó la revisión. Abre RetroLimpia.",
+      ).catch(() => {});
+    } finally {
+      worker = false;
+    }
+  }
+  const info = async () => ({
+    plataforma: "win32",
+    faltan: [],
+    demo: false,
+    equipoLimitado: false,
+    discoLento: false,
+    ...(await call("info")),
+  });
+  const clean = (s) =>
+    String(s || "")
+      .replace(/[A-Z]:\\Users\\[^\\\r\n]+/gi, "[usuario]")
+      .replace(/\S+@\S+\.\S+/g, "[correo]")
+      .replace(/https?:\/\/\S+/gi, "[enlace]");
+  let version = null;
+  window.rl = {
+    run,
+    cancel: () => {
+      serial++;
+      return api.invoke("suite_cancel");
+    },
+    info,
+    data: (k) => call("data", k),
+    getSettings: async () => {
+      await ready;
+      return { ...config };
+    },
+    setSettings: save,
+    open: (x) => call("open", x),
+    openFolder: (x) => call("folder", x),
+    reveal: (x) => call("reveal", x),
+    saveReport: (x) => call("save", x),
+    atencion: (x) => call("notice", x),
+    setBusy: (b) => {
+      inUse = !!b;
+    },
+    win: (x) => call("window", x),
+    onProgress: on("progress"),
+    onSettings: on("settings"),
+    onUpdate: on("update"),
+    onResumen: on("resumen"),
+    onJuego: on("juego"),
+    autostart: async (on, dias) => {
+      let ok = await call("start", on).catch(() => false);
+      return {
+        ok,
+        settings: await save({
+          inicioWindows: ok ? on : config.inicioWindows,
+          recordatoriosPreguntado: true,
+          frecuenciaDias: Number(dias) || 3,
+        }),
+      };
+    },
+    checkNow,
+    pickExe: () => call("exe"),
+    configExport: async (extra) =>
+      call("export", {
+        app: "RetroLimpia",
+        tipo: "configuracion",
+        version: (await info()).version,
+        fecha: new Date().toISOString(),
+        ajustes: filter(config),
+        studio: config.studio || null,
+        privacidad: extra?.privacidad || [],
+      }),
+    configImport: async () => {
+      try {
+        const data = await call("import");
+        if (!data) return null;
+        if (
+          data.app !== "RetroLimpia" ||
+          data.tipo !== "configuracion" ||
+          !data.ajustes
+        )
+          throw Error("Archivo inválido");
+        const input = filter(data.ajustes);
+        if (data.studio && window.six) input.studio = window.six.validate(data.studio);
+        if (input.juegoAuto)
+          input.juegoAuto = confirm(
+            "¿Activar la detección automática de juegos de este archivo?",
+          );
+        return {
+          ajustes: await save(input),
+          privacidad: Array.isArray(data.privacidad)
+            ? data.privacidad.filter((v) => typeof v === "string")
+            : [],
+          juegosQuitados: 0,
+        };
+      } catch (e) {
+        return { error: String(e) };
+      }
+    },
+    updateState: async () => ({ auto: true, estado: "inactivo" }),
+    checkUpdate: async () => {
+      let r = await api.invoke("updates", { install: null });
+      version = r.available ? r.version : null;
+      if (
+        version &&
+        confirm(
+          "Versión " +
+            version +
+            " disponible. ¿Descargar, verificar la firma e instalar?",
+        )
+      )
+        await window.rl.installUpdate();
+      return {
+        version: r.version,
+        disponible: r.available,
+        modo: "consulta",
+        error: !r.current && !r.available ? "Paquete no disponible" : null,
+      };
+    },
+    installUpdate: async () => {
+      if (!version || inUse || pending)
+        throw Error("Termina la operación en curso.");
+      return api.invoke("updates", { install: version });
+    },
+    reportCapture: async () => {
+      if (
+        !confirm(
+          "¿Adjuntar una captura de esta ventana? Puedes revisarla antes de enviar.",
+        )
+      )
+        return null;
+      // Resolve modern CSS colors before html2canvas copies pseudo-elements.
+      const body = document.body;
+      body.classList.add("rl-capturing");
+      try {
+        const canvas = await window.html2canvas(body, {
+          logging: false,
+          scale: Math.min(1, 1440 / innerWidth),
+          imageTimeout: 3500,
+          allowTaint: false,
+          onclone(doc) {
+            const ctx = doc.createElement("canvas").getContext("2d", {willReadFrequently:true});
+            for (const el of doc.body.querySelectorAll("*")) {
+              const css = doc.defaultView.getComputedStyle(el);
+              for (const prop of ["color","background-color","border-top-color","border-right-color","border-bottom-color","border-left-color","text-decoration-color","box-shadow","text-shadow","background-image"]) {
+                const value = css.getPropertyValue(prop);
+                if (!value.includes("color(")) continue;
+                const rgb = value.replace(/color\([^)]+\)/g, color => {
+                  ctx.clearRect(0,0,1,1);
+                  ctx.fillStyle = color;
+                  ctx.fillRect(0,0,1,1);
+                  const [r,g,b,a] = ctx.getImageData(0,0,1,1).data;
+                  return "rgba(" + [r,g,b,a/255].join(",") + ")";
+                });
+                el.style.setProperty(prop,rgb,"important");
+              }
+            }
+          },
+        });
+        return canvas.toDataURL("image/jpeg", 0.81);
+      } finally {
+        body.classList.remove("rl-capturing");
+      }
+    },
+    reportPrepare: async () => {
+      let v = await info(),
+        m = await api.invoke("machine");
+      return {
+        version: v.version,
+        windows: v.windows,
+        equipo: m.diagnostic.model,
+        log: clean(
+          [
+            "RetroLimpia " + v.version,
+            v.windows,
+            m.diagnostic.model,
+            m.cpu,
+            "RAM " + Math.round(m.memory / 1073741824) + " GiB",
+            "Cierre inesperado registrado " + v.cierreRaro,
+          ].join("\n"),
+        ),
+      };
+    },
+    reportPickImage: () => call("capture").catch((e) => ({ error: String(e) })),
+    reportSend: (r) =>
+      call("send", {
+        ...r,
+        descripcion: clean(r.descripcion),
+        log: clean(r.log),
+      }),
+  };
+  if (!window.__TAURI__.core.Channel) return;
+  ready.then(() => {
+    if (!test) {
+      setInterval(tick, 15000);
+      setTimeout(tick, 5500);
+    }
+  });
+})();

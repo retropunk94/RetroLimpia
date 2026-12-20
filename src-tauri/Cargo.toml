@@ -1,0 +1,30 @@
+[package]
+name="retrolimpia-next"
+version="6.0.0"
+edition="2021"
+build="build.rs"
+[build-dependencies]
+tauri-build= { version = "2", features = [] }
+[dependencies]
+sha2="0.11"
+rfd="0.15"
+base64="0.21.7"
+tauri= {version="2",features= ["custom-protocol", "tray-icon"] }
+serde= {version="1",features= ["derive"] }
+serde_json="1"
+sysinfo="0.37"
+ureq= {version="3",features= ["json"] }
+semver="1"
+tauri-plugin-single-instance = "2"
+[profile.dev]
+debug=0
+incremental=false
+[dependencies.trash]
+version="5"
+[dependencies.tauri-plugin-updater]
+version="2"
+[dependencies.winreg]
+version="0.56"
+
+[dev-dependencies]
+minisign-verify="0.3.2"

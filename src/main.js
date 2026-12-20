@@ -3,6 +3,7 @@
 // y guarda los ajustes. No envía ningún dato a internet (sin telemetría).
 
 const { app, BrowserWindow, ipcMain, shell, net, Tray, Menu, Notification, nativeImage, dialog, screen } = require('electron');
+if (process.argv.includes('--graficos-basicos')) app.disableHardwareAcceleration();
 const { execFile, spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
@@ -434,6 +435,8 @@ ipcMain.handle('rl:settings:set', (e, s) => {
 ipcMain.handle('rl:info', async () => ({
   version: pkg.version,
   repo: pkg.retrolimpia.repo,
+  kofi: pkg.retrolimpia.kofi || '',
+  stripe: pkg.retrolimpia.stripe || '',
   paypal: pkg.retrolimpia.paypal || '',
   discord: pkg.retrolimpia.discord || '',
   reportes: !!pkg.retrolimpia.reportes,
@@ -587,12 +590,14 @@ function initUpdater() {
   }
   autoUpdater.logger = { info: () => {}, debug: () => {}, warn: (m) => updLog('aviso: ' + m), error: (m) => updLog('error: ' + m) };
   autoUpdater.autoDownload = true;
+  autoUpdater.disableDifferentialDownload = true; // Evita reintentos por rangos HTTP incompatibles.
   autoUpdater.autoInstallOnAppQuit = false;   // instalar al cerrar dejaba el programa "sin abrir" un rato: se instala con su ventana
   autoUpdater.on('checking-for-update', () => { if (updateState.estado !== 'lista') sendUpdate({ estado: 'buscando' }); });
   autoUpdater.on('update-not-available', () => sendUpdate({ estado: 'al-dia', revisado: Date.now() }));
   autoUpdater.on('update-available', (i) => sendUpdate({ estado: 'descargando', version: i.version, pct: 0 }));
   autoUpdater.on('download-progress', (p) => sendUpdate({ estado: 'descargando', pct: Math.round(p.percent || 0) }));
   autoUpdater.on('update-downloaded', (i) => {
+    if (!newer(i.version, pkg.version)) { updLog('Versión repetida o inválida, se omite'); sendUpdate({ estado: 'al-dia' }); return; }
     const f = (i.files || []).find((x) => /\.exe$/i.test(x.url)) || {};
     descargaOficial = { archivo: i.downloadedFile, huella: f.sha512 || i.sha512 };
     sendUpdate({ estado: 'lista', version: i.version }); installWhenIdle();
@@ -1012,6 +1017,7 @@ ipcMain.handle('rl:installUpdate', () => {
 });
 
 function newer(a, b) {
+  if (!/^\d+\.\d+\.\d+$/.test(a)) return false;
   const pa = a.split('.').map(Number), pb = b.split('.').map(Number);
   for (let i = 0; i < 3; i++) { if ((pa[i] || 0) > (pb[i] || 0)) return true; if ((pa[i] || 0) < (pb[i] || 0)) return false; }
   return false;

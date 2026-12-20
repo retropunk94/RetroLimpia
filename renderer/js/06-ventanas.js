@@ -1,6 +1,7 @@
 'use strict';
 // ============================================================ Confianza
 function showTrust() {
+  if(window.six) return window.six.intro();
   const repo = repoUrl();
   $('#modal').innerHTML = `<div class="modal" role="dialog" aria-modal="true">
     <h2>${L('Tranquilo: RetroLimpia no es un virus', "Relax: RetroLimpia isn't a virus")}</h2>
@@ -32,17 +33,7 @@ function showReminders() {
   $('#modal').classList.remove('hidden');
 }
 
-function showDonate() {
-  $('#modal').innerHTML = `<div class="modal donate-modal" role="dialog" aria-modal="true">
-    <div class="heart-anim" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.8 4.5c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.8 0 5.9 3.9 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg><span></span><span></span><span></span></div>
-    <h2>${L('¡Gracias de corazón!', 'Thank you from the heart!')}</h2>
-    <p class="lead">${L('Cualquier monto que envíes se agradece muchísimo. Gracias a gente como tú, RetroLimpia sigue siendo gratis, sin anuncios y mejorando cada día.', 'Any amount you send is deeply appreciated. Thanks to people like you, RetroLimpia stays free, ad-free and keeps improving.')}</p>
-    <div class="why"><span class="n">💜</span><div><b>${L('Tú eliges el monto', 'You choose the amount')}</b><p>${L('Te llevaremos a un enlace de donación donde podrás poner la cantidad que quieras y, si te apetece, un mensaje.', 'We will take you to a donation link where you can enter any amount you like and, if you want, a message.')}</p></div></div>
-    <div class="why"><span class="n">🔒</span><div><b>${L('Pago seguro a través de PayPal', 'Secure payment through PayPal')}</b><p>${L('El pago lo procesa PayPal de forma segura. RetroLimpia no ve ni guarda ningún dato personal tuyo: ni tu nombre, ni tu correo, ni tu tarjeta.', 'PayPal processes the payment securely. RetroLimpia never sees or stores any of your personal data: not your name, email or card.')}</p></div></div>
-    <div class="banner good" style="margin-top:14px"><div class="grow">😊 <b>${L('Puedes estar tranquilo.', 'You can relax.')}</b> ${L('Se abrirá en tu navegador y puedes cerrarlo cuando quieras.', 'It opens in your browser and you can close it whenever you like.')}</div></div>
-    <div class="foot"><button class="btn primary" data-act="donateGo">💜 ${L('Ir a donar', 'Go to donate')}</button><button class="btn ghost" data-act="modalClose">${L('Ahora no', 'Not now')}</button></div></div>`;
-  $('#modal').classList.remove('hidden');
-}
+function showDonate() { window.rlSupport.show(S.info, L); }
 
 // ============================================================ Notas del parche
 // REGLA: después de cada actualización se muestran las novedades (data/novedades.json).
@@ -60,7 +51,7 @@ async function showNews(desde, todas) {
   const en = S.settings.idioma === 'en';
   $('#modal').innerHTML = `<div class="modal news-modal" role="dialog" aria-modal="true">
     <div class="news-badge">✨ v${esc(S.info.version)}</div>
-    <h2>${todas ? L('Novedades de RetroLimpia', "What's new in RetroLimpia") : L('¡RetroLimpia se actualizó!', 'RetroLimpia was updated!')}</h2>
+    ${lista.some(v => v.version === '6.0.0') ? '<h2 class="six-news">' + L('RetroLimpia 6 se reconstruyó desde cero y ahora es mucho más potente', 'RetroLimpia 6 was rebuilt from scratch and is now more powerful than ever') + '</h2>' : `<h2>${todas ? L('Novedades de RetroLimpia', "What's new in RetroLimpia") : L('¡RetroLimpia se actualizó!', 'RetroLimpia was updated!')}</h2>`}
     <p class="lead">${todas ? L('Lo que cambió en cada versión.', 'What changed in each version.') : L('Esto es lo que se arregló y mejoró:', 'Here is what was fixed and improved:')}</p>
     ${!todas && lista.some((v) => v.apoyo) ? apoyoMensajeHTML() : ''}
     <div class="news-list">${lista.map((v) => `<div class="news-ver"><div class="news-head"><b>${L('Versión', 'Version')} ${esc(v.version)}</b>${v.fecha ? `<span>${esc(v.fecha)}</span>` : ''}</div><ul>${(en ? v.en || v.es : v.es).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div>
@@ -80,14 +71,18 @@ async function openReport(ctx) {
   // La captura se hace ANTES de abrir la ventana, para que muestre lo que la persona estaba viendo
   const modalAbierto = !$('#modal').classList.contains('hidden');
   let auto = null;
-  if (!modalAbierto) auto = await rl.reportCapture().catch(() => null);
+  let captureError = '';
+  if (!modalAbierto) auto = await rl.reportCapture().catch((e) => {
+    captureError = String(e?.message || e).slice(0,130);
+    return null;
+  });
   const prep = await rl.reportPrepare().catch(() => ({ log: '' }));
   const errores = S.scan && S.scan.errors ? '\n\n===== Errores del último análisis =====\n' + Object.entries(S.scan.errors).map(([k, v]) => k + ': ' + v).join('\n') : '';
   const mon = monitorLogText();
   S.rep = {
     desc: ctx ? L('Problema al ', 'Problem with ') + ctx + ':\n' : '', contacto: '',
     seccion: ctx || VIEW_NAMES[S.view] || S.view || '',
-    auto, img: auto, imgNombre: L('Captura de RetroLimpia (lo que estabas viendo)', 'RetroLimpia screenshot (what you were seeing)'), useImg: !!auto,
+    captureError, auto, img: auto, imgNombre: L('Captura de RetroLimpia (lo que estabas viendo)', 'RetroLimpia screenshot (what you were seeing)'), useImg: !!auto,
     incluirLog: true, verLog: false,
     log: (prep.log || '') + errores + (mon ? '\n\n===== Última desinstalación (ventana de seguimiento) =====\n' + mon : ''),
     enviando: false, hecho: null
@@ -118,7 +113,7 @@ function renderReport() {
     <div class="rep-shot ${img ? '' : 'empty'}">
       ${img ? `<img src="${img}" alt="${L('Vista previa de la captura', 'Screenshot preview')}"><div class="grow"><b>📸 ${esc(r.imgNombre || '')}</b><span>${L('Se enviará esta imagen.', 'This image will be sent.')}</span>
         <div class="rep-btns"><button class="btn small ghost" data-act="repPick">${L('Elegir otra imagen…', 'Choose another image…')}</button><button class="btn small ghost" data-act="repNoImg">${L('No enviar imagen', 'Do not send image')}</button></div></div>`
-      : `<div class="grow"><b>📸 ${L('Te recomendamos añadir una captura de pantalla', 'We recommend adding a screenshot')}</b><span>${L('Una imagen del error ayuda muchísimo: muestra exactamente lo que ves. Puedes pegarla con Ctrl+V (tecla Impr Pant o Windows + Shift + S para capturar).', 'A picture of the error helps a lot: it shows exactly what you see. You can paste it with Ctrl+V (Print Screen key or Windows + Shift + S to capture).')}</span>
+      : `<div class="grow"><b>📸 ${r.captureError ? L('Falló la captura automática. ', 'Automatic capture failed. ') + esc(r.captureError) : L('Te recomendamos añadir una captura de pantalla', 'We recommend adding a screenshot')}</b><span>${L('Una imagen del error ayuda muchísimo: muestra exactamente lo que ves. Puedes pegarla con Ctrl+V (tecla Impr Pant o Windows + Shift + S para capturar).', 'A picture of the error helps a lot: it shows exactly what you see. You can paste it with Ctrl+V (Print Screen key or Windows + Shift + S to capture).')}</span>
         <div class="rep-btns"><button class="btn small primary" data-act="repPick">${L('Elegir imagen…', 'Choose image…')}</button>${r.auto ? `<button class="btn small ghost" data-act="repUseAuto">${L('Usar captura de RetroLimpia', 'Use RetroLimpia screenshot')}</button>` : ''}</div></div>`}
     </div>
     <label class="rep-check"><input type="checkbox" id="repLog" ${r.incluirLog ? 'checked' : ''}> <span><b>${L('Adjuntar registro técnico (recomendado)', 'Attach technical log (recommended)')}</b><br>${L('Versión, Windows, hardware básico y lo que hizo RetroLimpia. Tu nombre de usuario y el nombre del PC se cambian por &lt;usuario&gt; y &lt;equipo&gt;.', 'Version, Windows, basic hardware and what RetroLimpia did. Your username and PC name are replaced with &lt;user&gt; and &lt;pc&gt;.')}</span></label>

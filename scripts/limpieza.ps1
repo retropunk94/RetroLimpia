@@ -77,14 +77,24 @@ function Clear-Folder {
     param([string]$Path, [string]$Filter)
     if (-not (Test-Path -LiteralPath $Path)) { return }
     $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+    if (-not $item -or $item.FullName -eq $env:windir -or $item.FullName -eq [IO.Path]::GetPathRoot($item.FullName)) { return }
+    $current=$item.FullName
+    while ($current) {
+        $part=Get-Item -LiteralPath $current -Force -ErrorAction SilentlyContinue
+        if (-not $part -or ($part.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return }
+        $current=Split-Path -Parent $current
+    }
     if ($item -and -not $item.PSIsContainer) { Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue; return }
     if ($Filter) {
-        Get-ChildItem -LiteralPath $Path -Filter $Filter -Force -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+        Get-ChildItem -LiteralPath $Path -File -Filter $Filter -Force -ErrorAction SilentlyContinue | Where-Object { -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) } | Remove-Item -Force -ErrorAction SilentlyContinue
         return
     }
     # Borra el contenido, no la carpeta. Lo que esté en uso se salta.
     Get-ChildItem -LiteralPath $Path -Force -ErrorAction SilentlyContinue | ForEach-Object {
-        Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue
+        if (-not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            if ($_.PSIsContainer) { Clear-Folder $_.FullName }
+            else { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
+        }
     }
 }
 
@@ -111,9 +121,12 @@ switch ($p.accion) {
             switch ($k) {
                 'papelera' { try { Clear-RecycleBin -Force -ErrorAction SilentlyContinue } catch {} }
                 'wu_cache' {
-                    Stop-Service -Name wuauserv, bits -Force -ErrorAction SilentlyContinue
-                    Clear-Folder "$env:windir\SoftwareDistribution\Download"
-                    Start-Service -Name bits, wuauserv -ErrorAction SilentlyContinue
+                    $running = @(Get-Service wuauserv,bits | Where-Object Status -eq Running)
+                    try {
+                        foreach ($svc in $running) { Stop-Service -Name $svc.Name -ErrorAction Stop }
+                        Clear-Folder "$env:windir\SoftwareDistribution\Download"
+                    } catch { Send-Log 'aviso' 'Se omitió la caché de Windows Update.' }
+                    finally { foreach ($svc in $running) { Start-Service -Name $svc.Name -ErrorAction SilentlyContinue } }
                 }
                 'entrega' {
                     if (Get-Command Delete-DeliveryOptimizationCache -ErrorAction SilentlyContinue) { Delete-DeliveryOptimizationCache -Force -ErrorAction SilentlyContinue }

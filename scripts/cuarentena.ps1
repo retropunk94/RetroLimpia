@@ -9,6 +9,7 @@ $root = Get-RLFolder 'Cuarentena'
 
 function Move-Safe {
     param([string]$From, [string]$To)
+    if (Test-Path -LiteralPath $To) { return $false }
     $parent = Split-Path -Parent $To
     if (-not (Test-Path -LiteralPath $parent)) { New-Item -ItemType Directory -Path $parent -Force | Out-Null }
     try { Move-Item -LiteralPath $From -Destination $To -Force -ErrorAction Stop; return $true }
@@ -83,13 +84,29 @@ switch ($p.accion) {
         if (-not (Test-Path -LiteralPath $mf)) { Send-Result @{ ok = $false; mensaje = 'No existe' }; return }
         $m = Get-Content -LiteralPath $mf -Raw -Encoding UTF8 | ConvertFrom-Json
         $ok = 0; $bad = 0
+        $pending=New-Object System.Collections.Generic.List[object]
         foreach ($it in @($m.items)) {
+            $pending.Add($it)
+            $savedPath=[IO.Path]::GetFullPath([string]$it.guardado)
+            $source=Get-Item -LiteralPath $savedPath -Force -ErrorAction SilentlyContinue
+            if (-not $source -or ($source.Attributes -band [IO.FileAttributes]::ReparsePoint)) { $bad++; continue }
             if ($it.tipo -eq 'registro') {
-                $null = & reg.exe import $it.guardado 2>&1
-                if ($LASTEXITCODE -eq 0) { $ok++ } else { $bad++ }
+                if ((Split-Path -Parent $savedPath) -ne $dir -or (Split-Path -Leaf $savedPath) -notmatch '^\d{3,}\.reg$') { $bad++; continue }
             } else {
-                if (Move-Safe $it.guardado $it.origen) { $ok++ } else { $bad++ }
+                $slot=Split-Path -Parent $savedPath
+                if ((Split-Path -Parent $slot) -ne $dir -or (Split-Path -Leaf $slot) -notmatch '^\d{3,}$' -or (Split-Path -Leaf $savedPath) -ne (Split-Path -Leaf $it.origen)) { $bad++; continue }
             }
+            if ($it.tipo -eq 'registro') {
+                if (Test-Path -LiteralPath ('Registry::' + $it.origen)) { $bad++; continue }
+                $null = & reg.exe import $it.guardado 2>&1
+                if ($LASTEXITCODE -eq 0) { $ok++; [void]$pending.Remove($it) } else { $bad++ }
+            } else {
+                if (-not (Test-ProtectedPath $it.origen) -and (Move-Safe $it.guardado $it.origen)) { $ok++; [void]$pending.Remove($it) } else { $bad++ }
+            }
+        }
+        if ($bad -gt 0 -and $ok -gt 0) {
+            $m.items=$pending.ToArray()
+            $m | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $mf -Encoding UTF8
         }
         if ($bad -eq 0) { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
         Write-RLLog ('Restaurado lote ' + $m.id + ': ' + $ok + ' ok, ' + $bad + ' fallidos')
@@ -100,7 +117,7 @@ switch ($p.accion) {
         if ($p.dias) { $days = [int]$p.dias }
         $limit = (Get-Date).AddDays(-$days)
         $n = 0
-        Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue | Where-Object { $_.CreationTime -lt $limit } | ForEach-Object {
+        Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^\d{8}-\d{6}-\d{1,4}$' -and $_.CreationTime -lt $limit -and -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -and (Test-Path -LiteralPath (Join-Path $_.FullName 'manifest.json')) } | ForEach-Object {
             Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue; $n++
         }
         Send-Result @{ purgados = $n }

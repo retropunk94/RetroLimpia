@@ -12,7 +12,7 @@ function render() {
     html = `<div class="view"><div class="banner bad"><div class="grow"><b>${L('Esta pantalla tuvo un problema', 'This screen had a problem')}</b> · ${esc(e.message)}</div><button class="btn small" data-nav="inicio">${L('Volver al inicio', 'Back to start')}</button></div></div>`;
   }
   $('#main').innerHTML = html;
-  aplicarModoLigero(); renderRetro();
+  aplicarModoLigero(); renderRetro(); window.six?.paint();
   if (focusId) { const el = document.getElementById(focusId); if (el) { el.focus(); el.setSelectionRange(caret, caret); } }
 }
 
@@ -34,7 +34,7 @@ document.addEventListener('click', async (e) => {
     toast(r.ok ? L(`${g.nombre} cerrado.`, `${g.nombre} closed.`) : L(`No se pudo cerrar ${g.nombre} (puede necesitar más permisos o ser protegido).`, `Could not close ${g.nombre}.`), r.ok ? 'ok' : 'err');
     return loadProcs();
   }
-  if (t.dataset.updall) { const keys = t.dataset.updall === 'wu' ? S.updates.windows.filter((x) => !x.grande).map((x) => 'wu:' + x.id) : S.updates.apps.map((a) => 'wg:' + a.id); const on = !keys.every((k) => S.updSel.has(k)); keys.forEach((k) => (on ? S.updSel.add(k) : S.updSel.delete(k))); return render(); }
+  if (t.dataset.updall) { const keys = t.dataset.updall === 'wu' ? S.updates.windows.filter((x) => !x.grande && !x.opcional && x.tipo !== 'driver').map((x) => 'wu:' + x.id) : S.updates.apps.map((a) => 'wg:' + a.id); const on = !keys.every((k) => S.updSel.has(k)); keys.forEach((k) => (on ? S.updSel.add(k) : S.updSel.delete(k))); return render(); }
   if (t.dataset.retry) { delete S.failed[t.dataset.retry]; return render(); }
   if (t.dataset.win) return rl.win(t.dataset.win);
   if (t.dataset.open) return rl.open(t.dataset.open);
@@ -63,9 +63,9 @@ document.addEventListener('click', async (e) => {
     return taskC(L('Instalando actualización', 'Installing update'), async () => {
       await restorePoint(L('Antes de actualizar', 'Before updating'));
       const r = await rl.run('actualizaciones', { accion: 'instalarWU', ids: [t.dataset.wu] });
-      const ok = r.resultados.every((x) => x.ok);
+      const ok = arr(r.resultados).length === 1 && r.resultados[0].id === t.dataset.wu && r.resultados[0].ok;
       if (r.reinicio) S.needsReboot = true;
-      toast(ok ? L('Actualización instalada.', 'Update installed.') : L('No se pudo instalar.', 'Could not install.'), ok ? 'ok' : 'err');
+      toast(ok ? L('Actualización instalada.', 'Update installed.') : L('No se confirmó la instalación. Revisa Windows Update antes de repetir.', 'Installation not confirmed. Check Windows Update before retrying.'), ok ? 'ok' : 'err');
       S.updates.windows = S.updates.windows.filter((u) => !(ok && u.id === t.dataset.wu));
       refreshAfter('actualizaciones', 'drivers', 'hardware');
     });
@@ -104,7 +104,6 @@ document.addEventListener('click', async (e) => {
     case 'monQuar': $('#monitor').classList.add('hidden'); S.mon = null; S.quarantine = null; S.view = 'deshacer'; return render();
     case 'donateAsk': return showDonate();
     case 'apoyoSi': case 'apoyoTarde': case 'apoyoHecho': return apoyoAccion(t.dataset.act);
-    case 'donateGo': $('#modal').classList.add('hidden'); return rl.open(S.info.paypal);
     case 'modalClose': $('#modal').classList.add('hidden'); S.rep = null; return;
     case 'retroMenu': return retroMenu();
     case 'restosBuscar': return restosBuscar();
@@ -199,12 +198,13 @@ document.addEventListener('click', async (e) => {
         await loadStartup(); toast(L('Listo. El próximo arranque será más rápido.', 'Done. Next startup will be faster.'));
       });
     case 'updateAll':
-      if (!avisoGrafica()) return;
+      let pendientesWU = 0;
       return taskC(L('Actualizando todo', 'Updating everything'), async () => {
         await restorePoint(L('Antes de actualizar todo', 'Before updating everything'));
-        if (S.updates.windows.some((u) => !u.grande)) {
+        if (S.updates.windows.some((u) => !u.grande && !u.opcional && u.tipo !== "driver")) {
           S.busy.label = 'Windows Update';
           const r = await rl.run('actualizaciones', { accion: 'instalarWU', todos: true });
+          pendientesWU = arr(r.resultados).filter(x=>!x.ok).length;
           if (r.reinicio) S.needsReboot = true;
         }
         let fallos = [];
@@ -219,7 +219,7 @@ document.addEventListener('click', async (e) => {
           fallos.push(...await wingetResultados(r.resultados));
         }
         checkCancel();
-        if (fallos.some((f) => !f.solo)) wingetAvisar(fallos); else toast(L('Todo actualizado.', 'Everything updated.'));
+        if (fallos.some((f) => !f.solo)) wingetAvisar(fallos); else if(pendientesWU) toast(L('Windows tiene resultados pendientes o parciales.','Some Windows results need review.'),'err');else toast(L('Revisión terminada. Comprueba los resultados.','Review complete. Check the results.'));
         await loadUpdates();
         refreshAfter('drivers', 'hardware', 'programas');
       });
@@ -230,9 +230,12 @@ document.addEventListener('click', async (e) => {
         await loadDrivers();
         refreshAfter('cuarentena');
       });
+    case 'purgeExpired':
+      if(!confirm(L('¿Eliminar definitivamente los lotes vencidos? No se podrán recuperar.','Permanently delete expired batches? This cannot be undone.'))) return;
+      return taskC(L('Revisando lotes','Checking batches'),async()=>{await rl.run('cuarentena',{accion:'purgar',dias:Number(S.settings.diasCuarentena)||7});await loadQuarantine()});
     case 'openRestore': return rl.run('restauracion', { accion: 'abrir' });
     case 'trust': return showTrust();
-    case 'trustOk': $('#modal').classList.add('hidden'); S.settings = await rl.setSettings({ confianzaVista: true }); if (!S.settings.tourVisto) startTour(); else if (!S.settings.recordatoriosPreguntado) showReminders(); return;
+    case 'trustOk': $('#modal').classList.add('hidden'); S.settings = await rl.setSettings({ confianzaVista: true }); if (!S.settings.tourVisto) startTour(); else if (window.six?.needsTour()) startTour(true); else if (!S.settings.recordatoriosPreguntado) showReminders(); return;
     case 'remindYes': {
       const dias = Number(($('#remFreq') || {}).value) || 3;
       const r = await rl.autostart(true, dias); S.settings = r.settings; $('#modal').classList.add('hidden');

@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>RetroLimpia 6</title
+  ><link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="suite/aportar.css" />
+  <body>
+    <aside>
+      <header><img src="retro.png" alt="" />Retro<span>Limpia</span></header>
+      <small>MI EQUIPO</small>
+      <button id="advanced" class="primary">Todas las herramientas ↗</button>
+      <nav></nav>
+      <footer>
+        <button id="supportQuick" hidden>♥ Donar</button>
+        <button id="motion">Reducir movimiento</button>
+        <p>v6.0.0 · WINDOWS</p>
+      </footer>
+    </aside>
+    <main>
+      <div class="bar">
+        <h1>Resumen</h1>
+        <button id="powerBadge" hidden></button
+        ><span id="status" role="status">Conectando…</span
+        ><button id="refresh" title="Actualizar información del equipo">
+          ↻ Actualizar
+        </button>
+      </div>
+      <section id="home">
+        <article class="hero">
+          <svg
+            viewBox="0 0 560 245"
+            preserveAspectRatio="xMaxYMid slice"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="sky" x2="0" y2="1">
+                <stop stop-color="#201541" />
+                <stop offset=".65" stop-color="#753bb4" />
+                <stop offset="1" stop-color="#100f2c" />
+              </linearGradient>
+              <linearGradient id="sun" x2="0" y2="1">
+                <stop stop-color="#ffdc85" />
+                <stop offset="1" stop-color="#f52d9d" />
+              </linearGradient>
+              <linearGradient id="shell" x2=".5" y2="1">
+                <stop stop-color="white" />
+                <stop offset=".5" stop-color="#d9e6ff" />
+                <stop offset="1" stop-color="#9887ed" />
+              </linearGradient>
+              <pattern
+                id="stars"
+                width="93"
+                height="67"
+                patternUnits="userSpaceOnUse"
+              >
+                <circle cx="25" cy="18" r="1" fill="white" />
+                <path d="M67 45h6m-3-3v6" stroke="#dca4ff" />
+              </pattern>
+            </defs>
+            <path fill="url(#sky)" d="M0 0H560V245H0z" />
+            <path fill="url(#stars)" d="M0 0H560V145H0z" />
+            <circle cx="335" cy="132" r="104" fill="url(#sun)" />
+            <path
+              stroke="#ad378e"
+              stroke-width="4"
+              d="M230 106h210m-210 14h210m-210 15h210m-210 15h210"
+            />
+            <path
+              fill="#281753"
+              stroke="#cf75ff"
+              d="M0 140L148 78l54 39 25-11 60 52 94-12 98-64 30 21 51-38v150H0Z"
+            />
+            <path
+              fill="#140e30"
+              stroke="#925bf7"
+              d="M0 114l130-13 110 60 105-8 56 13 91-50 22 12 46-36v154H0Z"
+            />
+            <g stroke="#8147dc" stroke-width="1" opacity=".8">
+              <path d="M0 171H560M0 178H560M0 189H560M0 205H560M0 229H560" />
+              <path id="grid" />
+            </g>
+            <ellipse
+              cx="358"
+              cy="207"
+              rx="70"
+              ry="9"
+              fill="#080923"
+              stroke="#42eedc"
+            />
+            <g id="bot" role="presentation">
+              <g
+                transform="rotate(-7 357 114)"
+                stroke="#20183f"
+                stroke-width="5"
+                fill="url(#shell)"
+              >
+                <path d="M350 73V48" />
+                <circle cx="350" cy="44" r="9" fill="#5ffff0" />
+                <rect x="311" y="125" width="89" height="61" rx="30" />
+                <path
+                  d="M314 145q-31 6-25 34 22 5 31-23M393 145q36-3 38-30-21-10-40 15"
+                />
+                <rect x="282" y="61" width="144" height="87" rx="36" />
+                <rect
+                  x="295"
+                  y="74"
+                  width="118"
+                  height="61"
+                  rx="27"
+                  fill="#110f2c"
+                />
+                <g fill="#65ffe9" stroke="none">
+                  <rect x="319" y="90" width="13" height="24" rx="7" />
+                  <rect x="375" y="90" width="13" height="24" rx="7" />
+                </g>
+                <path
+                  d="M345 111q9 12 18 0"
+                  fill="none"
+                  stroke="#65ffe9"
+                  stroke-width="4"
+                />
+                <path d="M344 162h21" stroke="#7137c8" />
+              </g>
+            </g>
+          </svg>
+          <button id="ask" aria-label="Abrir consejos de Retro">
+            Consejos de Retro ✦
+          </button>
+          <div class="copy">
+            <small>RETRO &nbsp; / &nbsp; DIAGNÓSTICO</small>
+            <h2 id="headline">Tu PC, bajo control</h2>
+            <p id="intro">
+              Comprueba discos, controladores y reinicios. Tú eliges qué
+              cambiar.
+            </p>
+            <button class="primary" id="reviewPC">Revisar mi PC →</button>
+            <button id="analyze">Ver cachés</button>
+          </div>
+        </article>
+        <div class="section">
+          <h3>Actividad en vivo</h3>
+          <button data-go="2">Ver procesos ↗</button>
+        </div>
+        <div class="cards" id="cards"></div>
+        <div id="coach"></div>
+        <div class="section">
+          <h3>Últimos análisis</h3>
+          <button id="forget">Borrar historial local</button>
+        </div>
+        <article id="history"></article>
+      </section>
+      <section id="clean" hidden></section>
+      <section id="process" hidden>
+        <input
+          id="search"
+          placeholder="Buscar por proceso o PID…"
+          aria-label="Buscar proceso"
+        />
+        <div class="section">
+          <label
+            >Ordenar por
+            <select id="sort">
+              <option value="ram">Memoria</option>
+              <option value="cpu">CPU</option>
+              <option value="name">Nombre</option>
+            </select></label
+          ><button id="pause">Pausar lista</button>
+        </div>
+        <article id="rows"></article>
+      </section>
+      <section id="game" hidden></section>
+      <section id="hardware" hidden></section>
+      <section id="settings" hidden></section>
+      <section hidden id="library">
+        <article>
+          <div class="section">
+            <h3 id="count">Inventario</h3>
+            <button id="switch">Ver inicio</button
+            ><button id="reload">Actualizar</button
+            ><button class="primary" id="manage">Gestionar en Windows ↗</button>
+          </div>
+          <p id="about">
+            Programas de escritorio registrados. El tamaño es una estimación del
+            instalador.
+          </p>
+          <div class="section">
+            <input
+              id="filter"
+              placeholder="Filtra por nombre o editor"
+              aria-label="Filtrar inventario"
+            /><label id="sizeLabel"
+              ><input type="checkbox" id="size" /> Mayor tamaño primero</label
+            >
+          </div>
+          <div id="catalog"></div>
+        </article>
+      </section>
+      <section hidden id="frames"></section>
+      <section hidden id="audit"></section>
+      <section hidden id="privacy"></section>
+      <dialog>
+        <h3>Revisar selección</h3>
+        <div id="summary"></div>
+        <div class="section">
+          <button id="back">Volver</button
+          ><button class="primary" id="confirm">Mover a la Papelera</button>
+        </div>
+      </dialog>
+      <dialog id="assistant">
+        <div class="section">
+          <small id="tipNumber"></small><button id="tipClose">Cerrar ×</button>
+        </div>
+        <h2 id="tipTitle"></h2>
+        <p id="tipBody"></p>
+        <div class="section">
+          <button id="tipNext">Otro consejo</button
+          ><button class="primary" id="tipAction"></button>
+        </div>
+      </dialog>
+    </main>
+    <script src="service.js"></script>
+    <script src="suite/js/aportar.js"></script>
+    <script src="app.js"></script>
+    <script src="library.js"></script>
+    <script src="clean.js"></script>
+    <script src="play.js"></script>
+    <script src="frames.js"></script>
+    <script src="care.js"></script>
+    <script src="start.js"></script>
+    <script src="self-test.js"></script>
+  </body>
+</html>

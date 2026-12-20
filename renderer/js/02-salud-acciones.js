@@ -22,8 +22,6 @@ function hardwareAdvice(hw) {
   if (ram.total && ram.total < 7.5 * GB) add('recomendado', `Tienes ${fmtBytes(ram.total)} de RAM. Para usar Windows 11 con fluidez se recomiendan 16 GB.`, `You have ${fmtBytes(ram.total)} of RAM. 16 GB is recommended for a smooth Windows 11.`);
   for (const g of hw.gpus || []) {
     if (g.temp && g.temp >= 85) add('importante', `La gráfica está a ${g.temp} °C. Limpia el polvo de los ventiladores.`, `The GPU is at ${g.temp} °C. Clean the dust from its fans.`);
-    const y = yearsSince(g.fechaDriver);
-    if (y != null && y > 0.5) add('recomendado', `El driver de tu ${g.nombre} tiene más de ${y >= 1 ? Math.floor(y) + (Math.floor(y) === 1 ? ' año' : ' años') : '6 meses'}. Actualízalo desde la app oficial (sección Drivers).`, `Your ${g.nombre} driver is over ${y >= 1 ? Math.floor(y) + ' year(s)' : '6 months'} old. Update it from the official app (Drivers section).`);
   }
   if (hw.cpu && hw.cpu.temp && hw.cpu.temp >= 90) add('importante', `El procesador está a ${hw.cpu.temp} °C. Revisa la ventilación y la pasta térmica.`, `The CPU is at ${hw.cpu.temp} °C. Check cooling and thermal paste.`);
   const by = yearsSince(hw.bios && hw.bios.fecha);
@@ -44,8 +42,7 @@ function buildFindings() {
   // Actualizaciones
   const wu = S.updates?.windows || [];
   const wuImp = wu.filter((u) => !u.opcional && !u.grande);
-  const wuDrv = wu.filter((u) => u.tipo === 'driver');
-  if (wuImp.length || wuDrv.length) add({ id: 'wu', nivel: wuImp.some((u) => u.tipo === 'seguridad') ? 'importante' : 'recomendado', titulo: L(`Instalar ${wuImp.length + wuDrv.filter((u) => u.opcional).length} actualización(es) oficiales de Windows y drivers`, `Install ${wuImp.length + wuDrv.filter((u) => u.opcional).length} official Windows and driver update(s)`), detalle: L('Desde Windows Update, la fuente oficial de Microsoft.', 'From Windows Update, Microsoft\'s official source.'), accion: 'wu' });
+  if (wuImp.length) add({ id:'wu',nivel:wuImp.some(u=>u.tipo==='seguridad')?'importante':'recomendado',titulo:L('Instalar actualizaciones recomendadas de Windows ('+wuImp.length+')','Install recommended Windows updates ('+wuImp.length+')'),detalle:L('Elige los drivers y las actualizaciones opcionales por separado.','Select drivers and optional updates separately.'),accion:'wu' });
   const apps = S.updates?.apps || [];
   if (apps.length) add({ id: 'apps', nivel: 'recomendado', titulo: L(`Actualizar ${apps.length} programa(s)`, `Update ${apps.length} program(s)`), detalle: apps.slice(0, 5).map((a) => a.nombre).join(', ') + (apps.length > 5 ? '…' : ''), accion: 'apps' });
   // Basura
@@ -128,6 +125,7 @@ async function scanAll() {
     S.scan.score = computeScore();
     S.scan.state = 'done';
     S.scan.date = new Date();
+    window.six?.recordScan();
   });
   if (S.scan.state === 'done') {
     const n = S.scan.score;

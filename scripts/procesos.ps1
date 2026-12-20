@@ -59,7 +59,7 @@ switch ($p.accion) {
         foreach ($id in @($p.pids)) {
             try {
                 $pr = Get-Process -Id ([int]$id) -ErrorAction Stop
-                if ($criticos -contains $pr.ProcessName) { $bad++; continue }
+                if ($pr.ProcessName -ne [string]$p.nombre -or $pr.ProcessName -like "retrolimpia*" -or $criticos -contains $pr.ProcessName) { $bad++; continue }
                 Stop-Process -Id ([int]$id) -Force -ErrorAction Stop; $ok++
             } catch { $bad++ }
         }

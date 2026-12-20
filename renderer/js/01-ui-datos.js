@@ -17,12 +17,15 @@ async function task(label, fn, opts = {}) {
   S.busy = { label, pct: 0, msg: '', start: Date.now(), cambios: !!opts.cambios };
   rl.setBusy && rl.setBusy(true);
   setStatus(label); render();
+  const before = opts.cambios ? window.six?.sample() : null;
+  let status='done';
   try { return await fn(); }
   catch (e) {
+    status=isCancel(e) ? "cancel" : "error";
     if (isCancel(e)) toast(L('Tarea cancelada.', 'Task cancelled.'));
     else { console.error(e); toast(L('Algo falló: ', 'Something failed: ') + cleanErr(e), 'err'); }
   }
-  finally { S.busy = null; S.cancelRequested = false; rl.setBusy && rl.setBusy(false); setStatus(''); render(); }
+  finally { if(before) window.six?.record(label, before, status); S.busy = null; S.cancelRequested = false; rl.setBusy && rl.setBusy(false); setStatus(''); render(); }
 }
 const taskC = (label, fn) => task(label, fn, { cambios: true });
 const isCancel = (e) => S.cancelRequested || /CANCELADO/.test(String(e && e.message || e));
@@ -116,6 +119,7 @@ async function loadUpdates() {
   const r = obj(await rl.run('actualizaciones', { accion: 'buscar' }));
   const solos = { ...(S.settings.wgSolos || {}) }, okAntes = S.settings.wgOk || {};
   let cambio = false;
+  for (const app of arr(r.apps)) if (/^(ElectronicArts\.|EA\.Desktop|EA\.EAapp)/i.test(app.id)||/^(EA (app|play|desktop)|Electronic Arts)/i.test(app.nombre)) solos[app.id]=app.nombre;
   // Si winget ya dijo "actualizado" a esa misma versión y vuelve a ofrecerla, es que el programa se actualiza solo (p. ej. G HUB)
   for (const a of arr(r.apps)) if (!solos[a.id] && okAntes[a.id] && okAntes[a.id] === a.nueva) { solos[a.id] = a.nombre || a.id; cambio = true; }
   if (cambio) S.settings = await rl.setSettings({ wgSolos: solos });
@@ -141,6 +145,7 @@ function driverQueEs(u) {
   partes.push(c ? c[0] + ' ' + L(c[1], c[2]) : (d.clase ? '🧩 ' + d.clase : ''));
   if (d.fabricante) partes.push(d.fabricante);
   const txt = partes.filter(Boolean).join(' · ');
+  if(/monitor/i.test(d.clase||''))return L('Propuesta de Windows Update para monitor. Pantalla detectada: ','Windows Update monitor offer. Display detected: ')+(d.dispositivo||L('sin coincidencia confirmada','no verified match'));
   const para = d.dispositivo || d.modelo;
   return txt + (para ? (txt ? ' · ' : '') + L('para: ', 'for: ') + para : '');
 }
@@ -241,6 +246,7 @@ async function arreglarDispositivo(id) {
 // Antes de instalar un driver de tarjeta gráfica: la pantalla parpadea y suele pedir reiniciar. Se avisa una vez.
 function avisoGrafica(ids) {
   const lista = (S.updates?.windows || []).filter((u) => u.tipo === 'driver' && (!ids || ids.includes(u.id)));
+  if (lista.some(u=>/monitor/i.test(u.driver?.clase||'')&&!u.driver?.dispositivo)){alert(L('No se pudo verificar el monitor. Comprueba el modelo en Pantallas antes de instalar.','Monitor not verified. Check Display settings before installing.'));return false}
   const grafica = lista.find((u) => /^display$/i.test(u.driver?.clase || '') || /display|graphics|radeon|nvidia|geforce|intel.*(uhd|iris|hd graphics)/i.test(u.titulo));
   if (!grafica) return true;
   return confirm(L(`Vas a instalar un driver de la tarjeta gráfica:\n${grafica.titulo}\n\nDurante la instalación la pantalla se pondrá negra o parpadeará unos segundos (es normal) y probablemente te pida reiniciar el PC. Guarda lo que estés haciendo antes de seguir.\n\n¿Continuar?`, `You are about to install a graphics card driver:\n${grafica.titulo}\n\nDuring the install the screen will go black or flicker for a few seconds (this is normal) and it will probably ask you to restart. Save your work before continuing.\n\nContinue?`));

@@ -52,10 +52,11 @@ $jobs|ForEach-Object -Parallel {
  if((Get-ChildItem *.nsh|Where-Object {(Get-Content $_ -Raw) -match 'LangString chooseHowToInstall '}).Count -ne 14){throw "Traducción incompleta $dir"}
  $nsi=$nsi.Replace('LangString choowHowToInstall 0 ""','')
  (Get-Content pages/reinstall.nsh -Raw).Replace('$(choowHowToInstall)','$(chooseHowToInstall)')|Set-Content pages/reinstall.nsh -Encoding utf8BOM
+ $nsi=& "$root/tools/marca-nsis.ps1" -Template $nsi -Folder $PWD.Path
  $nsi|Set-Content entrega.nsi -Encoding utf8BOM
  & "$env:LOCALAPPDATA/tauri/NSIS-3.13/makensis.exe" /V2 entrega.nsi > compilacion.log 2>&1
  if($LASTEXITCODE -or (Select-String 'warning 6040' compilacion.log)){throw "Error NSIS $dir"}
- $installer=Get-ChildItem "$dir/bundle/nsis" -Filter "*_6.0.0_$($arch)-setup.exe"
+ $installer=Get-ChildItem "$dir/bundle/nsis" -Filter "*_6.0.1_$($arch)-setup.exe"
  Copy-Item nsis-output.exe $installer.FullName
  "OK $dir"
 } -ThrottleLimit 3

@@ -138,7 +138,7 @@ fn versions() {
         assert!(!updates::newer(v))
     }
     assert!(!updates::newer("v5.1.1"));
-    assert!(updates::newer("v6.0.1"))
+    assert!(updates::newer("v6.0.2"))
 }
 #[test]
 #[ignore = "Requiere RL_FIXTURE"]

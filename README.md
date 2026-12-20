@@ -1,8 +1,8 @@
 # RetroLimpia 6 · Rust y Tauri
 
-[**Descargar RetroLimpia 6.0.0 para Windows x64**](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.0/RetroLimpia-6.0.0-x64-setup.exe) · [x86](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.0/RetroLimpia-6.0.0-x86-setup.exe) · [ARM64](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.0/RetroLimpia-6.0.0-arm64-setup.exe) · [Página oficial](https://retropunk94.github.io/RetroLimpia/)
+[**Descargar RetroLimpia 6.0.1 para Windows x64**](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.1/RetroLimpia-6.0.1-x64-setup.exe) · [x86](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.1/RetroLimpia-6.0.1-x86-setup.exe) · [ARM64](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.1/RetroLimpia-6.0.1-arm64-setup.exe) · [Página oficial](https://retropunk94.github.io/RetroLimpia/)
 
-**Si tienes la 4.0.15**, ábrela con Internet y deja que termine la cuenta atrás. La 4.0.16 es el puente que instala la 6.0.0 e importa tus ajustes compatibles. No desinstales la 4 ni ejecutes el puente a mano. Las tareas, juegos y avisos pendientes pueden aplazar la actualización.
+**Si tienes la 4.0.15**, ábrela con Internet y deja que termine la cuenta atrás. La 4.0.16 es el puente que instala la 6.0.1 e importa tus ajustes compatibles. No desinstales la 4 ni ejecutes el puente a mano. Las tareas, juegos y avisos pendientes pueden aplazar la actualización.
 
 RetroLimpia 6 incluye mapa de espacio, búsqueda de duplicados, comparación de rendimiento, seis temas y cinco perfiles. Retro te guía por las novedades. [Guía y pruebas](VERIFICACION-6.md) · [Comunidad](https://discord.gg/55zDGujkgU)
 

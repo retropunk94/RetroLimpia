@@ -202,7 +202,7 @@ async function fixAll() {
         try {
           if (st.id === 'junk') {
             const cats = S.junk.categorias.filter((c) => c.color === 'verde' && c.tamano > 0).map((c) => c.id);
-            const r = await rl.run('limpieza', { accion: 'limpiar', categorias: cats });
+            const r = await runCleanup(cats);
             ganar('liberado', r.liberado);
             st.extra = L('Liberado ', 'Freed ') + fmtBytes(r.liberado);
           } else if (st.id === 'bloat') {
@@ -252,6 +252,8 @@ async function fixAll() {
     } finally { S.settings.puntoRestauracion = saved; }
     S.fix.done = true;
     S.fix.cancelado = S.fix.steps.some((x) => x.state === 'cancel');
+    if (S.fix.cancelado) return;
+    S.busy.rechecking = true;
     // Re-escaneo rápido para actualizar la nota
     S.busy.label = L('Volviendo a medir', 'Measuring again'); S.busy.msg = ''; render();
     await Promise.allSettled([loadJunk(), loadPrograms(), loadStartup()]);

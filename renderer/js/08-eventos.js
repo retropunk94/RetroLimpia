@@ -11,6 +11,7 @@ function render() {
     console.error(e);
     html = `<div class="view"><div class="banner bad"><div class="grow"><b>${L('Esta pantalla tuvo un problema', 'This screen had a problem')}</b> · ${esc(e.message)}</div><button class="btn small" data-nav="inicio">${L('Volver al inicio', 'Back to start')}</button></div></div>`;
   }
+  if (S.busy && !html.includes('data-task-progress')) html = progressHTML() + html;
   $('#main').innerHTML = html;
   aplicarModoLigero(); renderRetro(); window.six?.paint();
   if (focusId) { const el = document.getElementById(focusId); if (el) { el.focus(); el.setSelectionRange(caret, caret); } }
@@ -83,6 +84,10 @@ document.addEventListener('click', async (e) => {
     });
   }
   switch (t.dataset.act) {
+    case 'refreshDrivers':
+      if (S.busy || S.buscandoWU) return;
+      S.drivers = null; S.updates = null; S.hardware = null;
+      return render();
     case 'cancel': return cancelTask();
     case 'arranqueOrden': S.settings = await rl.setSettings({ arranqueOrden: t.dataset.orden }); return render();
     case 'drvTodos': S.drvTodos = !S.drvTodos; return render();
@@ -182,10 +187,14 @@ document.addEventListener('click', async (e) => {
     case 'skipResidues': S.pendingResidues = null; return render();
     case 'clean':
       return taskC(L('Limpiando', 'Cleaning'), async () => {
-        const r = await rl.run('limpieza', { accion: 'limpiar', categorias: [...S.junkSel] });
-        toast(L('¡Liberaste ', 'You freed ') + fmtBytes(r.liberado) + '!');
+        const r = await runCleanup([...S.junkSel]);
+        toast(L('¡Liberaste ', 'You freed ') + fmtBytes(r.liberado) + '!' + (r.omitidos ? L(' · Omitidos ', ' · Skipped ') + r.omitidos : ''));
         ganar('liberado', r.liberado);
         retroReacciona('guino', L('¡Más limpio! 😉', 'Squeaky clean! 😉'));
+        S.busy.rechecking = true;
+        S.busy.label = L('Verificando el espacio restante', 'Checking remaining space');
+        S.busy.msg = ''; S.busy.pct = 0; S.busy.ultimo = Date.now();
+        updateProgressOnly();
         await loadJunk();
         if (r.liberado >= 1024 ** 3) setTimeout(() => apoyoOfrecer(L(`Acabas de liberar ${fmtBytes(r.liberado)}.`, `You just freed ${fmtBytes(r.liberado)}.`)), 0);
       });
@@ -307,9 +316,12 @@ rl.onProgress((p) => {
   if (p.log) { monLog(p.log); return; }
   if (S.mon && !S.mon.done && p.script === 'desinstalar') monProgress(p);
   // Progreso de las cargas en segundo plano de cada pestaña
-  S.sp = S.sp || {}; S.sp[p.script] = { pct: p.pct, msg: S.settings.idioma === 'en' ? p.en : p.msg };
+  S.sp = S.sp || {}; S.sp[p.script] = { at: Date.now(), detail: p, pct: p.pct, msg: S.settings.idioma === 'en' ? p.en : p.msg };
   if (bgScriptActive(p.script) && !(S.scan && S.scan.state === 'running')) { updateLoadCard(); if (!S.busy || !S.busy.script || S.busy.script !== p.script) return; }
+  if (p.script === 'actualizaciones' && S.buscandoWU && S.scan?.state !== 'running') return;
   if (!S.busy) return;
+  if (S.busy.cleanup && p.script !== 'limpieza') return;
+  S.busy.detail = p;
   S.busy.ultimo = Date.now();
   const msg = S.settings.idioma === 'en' ? p.en : p.msg;
   if (S.scan.state === 'running') {
@@ -321,5 +333,7 @@ rl.onProgress((p) => {
   }
   updateProgressOnly();
 });
-// El tiempo restante se recalcula cada segundo aunque el motor no informe.
-setInterval(() => { if (document.hidden) return; if (S.busy) updateProgressOnly(); if (S.loads && Object.keys(S.loads).length) updateLoadCard(); }, 1000);
+// El reloj sigue visible mientras esperamos nuevos datos.
+setInterval(() => { if (document.hidden) return; if (S.busy) updateProgressOnly();
+  const wu = document.getElementById('wu-elapsed');
+  if (wu && S.buscandoWU) wu.textContent = activityText(S.wuStart, S.sp?.actualizaciones?.at >= S.wuStart ? S.sp.actualizaciones.at : null); if (S.loads && Object.keys(S.loads).length) updateLoadCard(); }, 1000);

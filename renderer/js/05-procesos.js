@@ -144,7 +144,7 @@ function viewAjustes() {
       <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" data-act="cfgExport" ${S.busy ? 'disabled' : ''}>💾 ${L('Guardar configuración', 'Save settings')}</button><button class="btn" data-act="cfgImport" ${S.busy ? 'disabled' : ''}>📂 ${L('Cargar configuración', 'Load settings')}</button></div></div>
     <h2>${L('Acerca de RetroLimpia', 'About RetroLimpia')}</h2>
     <div class="card"><div class="kv"><span>${L('Versión', 'Version')}</span><span>${esc(S.info.version)}</span><span>${L('Licencia', 'License')}</span><span>GPL-3.0 (${L('código abierto', 'open source')})</span><span>${L('Privacidad', 'Privacy')}</span><span>${L('Sin telemetría. Solo envía un reporte si tú lo pides, después de ver qué se manda.', 'No telemetry. It only sends a report if you ask, after showing you what is sent.')}</span></div>
-      <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn" data-act="tour">🧭 ${L('Ver el tour de bienvenida', 'Watch the welcome tour')}</button><button class="btn" data-act="miniTour">✨ ${L('Tour de lo nuevo en la 4.0', '4.0 what is new tour')}</button><button class="btn" data-act="news">📰 ${L('Ver novedades', "What's new")}</button><button class="btn" data-act="trust">${L('¿Por qué Windows o mi antivirus avisan?', 'Why does Windows or my antivirus warn me?')}</button>${S.info.reportes ? `<button class="btn" data-act="reportOpen">🐞 ${L('Reportar un problema', 'Report a problem')}</button>` : ''}${S.info.discord ? `<button class="btn ghost" data-open="${S.info.discord}">💬 ${L('Comunidad en Discord', 'Discord community')}</button>` : ''}
+      <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn" data-act="tour">🧭 ${L('Ver el tour de bienvenida', 'Watch the welcome tour')}</button><button class="btn" data-act="miniTour">✨ ${L('Tour de novedades', 'What’s new tour')}</button><button class="btn" data-act="news">📰 ${L('Ver novedades', "What's new")}</button><button class="btn" data-act="trust">${L('¿Por qué Windows o mi antivirus avisan?', 'Why does Windows or my antivirus warn me?')}</button>${S.info.reportes ? `<button class="btn" data-act="reportOpen">🐞 ${L('Reportar un problema', 'Report a problem')}</button>` : ''}${S.info.discord ? `<button class="btn ghost" data-open="${S.info.discord}">💬 ${L('Comunidad en Discord', 'Discord community')}</button>` : ''}
       ${repo ? `<button class="btn ghost" data-open="${repo}">${L('Ver el código', 'View the code')}</button>` : ''}
       <button class="btn ghost" data-act="checkUpdate" ${S.checkingUpd ? 'disabled' : ''}>${S.checkingUpd ? L('Buscando...', 'Checking...') : L('Buscar actualizaciones', 'Check for updates')}</button></div>
       <p class="meta" style="margin-top:12px">${updStatusText()}</p></div></div>`;
@@ -157,11 +157,12 @@ const cleanErr = (e) => String((e && e.message) || e).replace(/^Error invoking r
 function bgScriptActive(script) { return Object.values(S.loads || {}).some((l) => (l.scripts || []).includes(script)); }
 function loadCardHTML(title) {
   const l = (S.loads || {})[title] || { start: Date.now() };
-  const sp = (l.scripts || []).map((k) => (S.sp || {})[k]).filter(Boolean);
+  const sp = (l.scripts || []).map((k) => (S.sp || {})[k]).filter(x => x && x.at >= l.start);
   const cur = sp.find((x) => x.pct < 100) || sp[sp.length - 1];
   const pct = cur ? Math.min(99, Math.round(cur.pct || 0)) : 0;
-  return `<div class="progress-card" id="loadCard" data-title="${esc(title)}"><div class="msg"><span><b>${L('Cargando', 'Loading')} · ${esc(title)}</b>${cur && cur.msg ? ' · ' + esc(cur.msg) : ''}</span><span class="eta">${pct ? pct + '% · ' + fmtEta(l.start, pct) : ''}</span></div>
+  return `<div class="progress-card" id="loadCard" data-title="${esc(title)}"><div class="msg"><span><b>${L('Cargando', 'Loading')} · ${esc(title)}</b>${cur && cur.msg ? ' · ' + esc(cur.msg) : ''}</span><span class="eta">${pct ? pct + '%' : ''}</span></div>
   <div class="prow"><div class="pbar ${pct ? '' : 'indet'}"><i style="width:${pct}%"></i></div></div>
+  <div class="meta">${esc(cleanupText(cur?.detail))}</div><div class="meta">${activityText(l.start,cur?.at)}</div>
   <p class="meta" style="margin:10px 0 0">${L('Puedes ir a otra sección mientras tanto: esto sigue cargando y al volver estará listo.', 'You can visit another section meanwhile: this keeps loading and will be ready when you come back.')}</p></div>`;
 }
 function loadingView(title, loader, msg) {

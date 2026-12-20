@@ -876,3 +876,8 @@ body.rl-capturing {
 }
 body.rl-capturing .s-dialog {background:var(--bg-2) !important}
 body.rl-capturing *, body.rl-capturing *::before, body.rl-capturing *::after {transition:none !important}
+
+.progress-card[data-task-progress] { position:sticky; top:0; z-index:5; background:var(--bg-2); }
+.progress-card .msg span:first-child { white-space:normal; overflow-wrap:anywhere; }
+.progress-card .meta:not(:empty) { margin-top:8px; font-variant-numeric:tabular-nums; }
+.progress-card .msg { flex-wrap:wrap; }

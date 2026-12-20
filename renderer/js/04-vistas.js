@@ -262,7 +262,7 @@ function viewHardware() {
 }
 
 function viewDrivers() {
-  if (!S.drivers) return loadingView(L('Drivers', 'Drivers'), async () => { await loadDrivers(); if (!S.hardware) await loadHardware(); });
+  if (!S.drivers) return loadingView(L('Drivers', 'Drivers'), async () => { await Promise.all([loadDrivers(), loadHardware()]); });
   buscarDriversWU();
   const d = S.drivers;
   const prob = d.problemas.filter((p) => p.codigo !== 45);
@@ -275,10 +275,10 @@ function viewDrivers() {
   const resumen = pendientes
     ? `<div class="banner warn"><div class="grow"><b>⚠️ ${L(pendientes === 1 ? '1 cosa para revisar' : pendientes + ' cosas para revisar', pendientes === 1 ? '1 thing to check' : pendientes + ' things to check')}</b> · ${L('Abajo tienes el botón para cada una.', 'Each one has its button below.')}</div></div>`
     : S.updates && S.updates.error
-      ? `<div class="banner info"><div class="grow"><b>${L('Todos tus dispositivos funcionan', 'All your devices are working')}</b> · ${L('Windows Update no respondió ahora; vuelve a mirar más tarde.', 'Windows Update did not respond right now; check again later.')}</div></div>`
+      ? `<div class="banner info"><div class="grow"><b>${L('Sin errores de dispositivo detectados', 'No device errors detected')}</b> · ${L('Windows Update no respondió ahora; vuelve a mirar más tarde.', 'Windows Update did not respond right now; check again later.')}</div></div>`
     : S.updates
-      ? `<div class="banner good"><div class="grow"><b>✅ ${L('Tus drivers están bien', 'Your drivers are fine')}</b> · ${L('Todos tus dispositivos funcionan y Windows Update no tiene drivers nuevos para ti. No hace falta hacer nada.', 'All your devices work and Windows Update has no new drivers for you. Nothing to do.')}</div></div>`
-      : `<div class="banner info"><div class="grow"><b>${L('Todos tus dispositivos funcionan', 'All your devices are working')}</b> · ${L('Buscando drivers nuevos en Windows Update… (puede tardar 1-2 minutos)', 'Looking for new drivers on Windows Update… (may take 1-2 minutes)')}</div></div>`;
+      ? `<div class="banner info"><div class="grow"><b>${L('Windows Update no ofrece otros drivers', 'Windows Update offers no other drivers')}</b> · ${L('El fabricante puede tener versiones más recientes. Revisa su aplicación.', 'Your vendor may offer newer versions. Check its app.')}</div></div>`
+      : `<div class="banner info"><div class="grow"><b>${L('Sin errores de dispositivo detectados', 'No device errors detected')}</b> · ${L('Buscando drivers nuevos en Windows Update… (puede tardar 1-2 minutos)', 'Looking for new drivers on Windows Update… (may take 1-2 minutes)')}</div></div>`;
   // 2) Dispositivos que no funcionan
   const faltan = prob.filter(sinDriver);
   const boton = (p) => sinDriver(p)
@@ -292,8 +292,8 @@ function viewDrivers() {
   // 4) Fuentes oficiales: gráfica y marca del equipo
   const tarjetas = [];
   for (const g of gpus) tarjetas.push(`<div class="card"><h3>${L('Tu tarjeta gráfica', 'Your graphics card')}</h3><div class="big">${esc(g.nombre)}</div><div class="meta">${L('Driver actual', 'Current driver')}: ${esc(g.versionNvidia || g.driver)} (${esc(g.fechaDriver)})</div>
-    <p class="meta">${L('Su driver más nuevo sale de la app oficial de la marca: Windows Update suele ir meses atrás.', 'Its newest driver comes from the brand official app: Windows Update is often months behind.')}</p>
-    <button class="btn small" data-open="${GPU_LINKS[g.fabricante][1]}">${L('Abrir', 'Open')} ${GPU_LINKS[g.fabricante][0]}</button></div>`);
+    ${g.descargaNvidia ? `<p class="banner warn"><b>NVIDIA App · ${esc(g.descargaNvidia)}</b> ${L('Descarga más reciente detectada. Comprueba en Drivers si corresponde a tu tarjeta y rama antes de instalar.', 'Newer download detected. Check your GPU and driver branch in Drivers before installing.')}</p>` : `<p class="meta">${L('Última versión del fabricante sin confirmar. Consulta la aplicación oficial.', 'Latest vendor version unconfirmed. Check the official app.')}</p>`}
+    <button class="btn small" data-open="${GPU_LINKS[g.fabricante][1]}">${L('Web oficial de', 'Official website for')} ${GPU_LINKS[g.fabricante][0]}</button></div>`);
   if (marca) tarjetas.push(`<div class="card"><h3>${L('Drivers oficiales de tu equipo', 'Official drivers for your computer')}</h3><div class="big">${esc(marca.nombre)}${marca.modelo ? ' · ' + esc(marca.modelo) : ''}</div>
     <p class="meta">${L('Para el chipset, el sonido, el Wi-Fi o la BIOS, lo más nuevo y seguro está en la web de soporte de ' + marca.nombre + marca.app.es, 'For chipset, audio, Wi-Fi or BIOS, the newest and safest drivers are on the ' + marca.nombre + ' support website' + marca.app.en)}</p>
     <button class="btn small" data-open="${marca.url}">${L('Abrir el soporte de', 'Open support for')} ${esc(marca.nombre)}</button></div>`);
@@ -305,16 +305,16 @@ function viewDrivers() {
   const fuentes = tarjetas.length ? `<h2 id="drv-fuentes">${L('Drivers de las marcas', 'Brand drivers')}</h2><div class="grid c2">${tarjetas.join('')}</div>` : '';
   // 5) Todos los drivers, plegados: solo información, sin alarmas
   const lista = `<button class="link" data-act="drvTodos" style="margin-top:22px">${S.drvTodos ? '▾' : '▸'} ${L('Ver todos mis drivers', 'See all my drivers')} (${todos.length})</button>
-    ${S.drvTodos ? `<p class="meta">${L('Un driver viejo que funciona no hay que cambiarlo. Si Windows Update o la marca tienen uno nuevo, aparece arriba.', 'An old driver that works does not need changing. If Windows Update or the brand has a new one, it shows up above.')}</p>
+    ${S.drvTodos ? `<p class="meta">${L('Un driver viejo que funciona no hay que cambiarlo. Consulta también la aplicación oficial del fabricante.', 'An old driver that works does not need changing. Check the manufacturer’s official app as well.')}</p>
     <div class="list">${todos.map((x) => `<div class="row"><div class="grow"><div class="name">${esc(x.dispositivo)}</div><div class="sub">${esc(x.proveedor)} · ${esc(x.version)}</div>${S.settings.modoExperto ? `<div class="tech">${esc(x.inf)} · ${esc(x.clase)}</div>` : ''}</div><div class="size">${x.deWindows ? L('De Windows', 'Built-in') : x.fecha ? esc(x.fecha) : L('Sin fecha', 'No date')}</div></div>`).join('') || `<div class="empty">—</div>`}</div>` : ''}`;
-  return `<div class="view">${banners()}${head(L('Drivers', 'Drivers'), L('Los drivers son los "traductores" entre Windows y tu hardware. RetroLimpia solo usa fuentes oficiales: Windows Update y las webs y apps de cada marca. Nunca webs de "drivers gratis".', 'Drivers are the "translators" between Windows and your hardware. RetroLimpia only uses official sources: Windows Update and each brand\'s website and app. Never "free driver" websites.'), `<button class="btn" data-act="backupDrivers" ${S.busy ? 'disabled' : ''}>${L('Hacer copia de mis drivers', 'Back up my drivers')}</button>`)}
-    ${progressHTML()}${resumen}${problemas}${nuevos}${fuentes}${lista}
+  return `<div class="view">${banners()}${head(L('Drivers', 'Drivers'), L('Los drivers son los "traductores" entre Windows y tu hardware. RetroLimpia solo usa fuentes oficiales: Windows Update y las webs y apps de cada marca. Nunca webs de "drivers gratis".', 'Drivers are the "translators" between Windows and your hardware. RetroLimpia only uses official sources: Windows Update and each brand\'s website and app. Never "free driver" websites.'), `<button class="btn" data-act="refreshDrivers" ${S.busy || S.buscandoWU ? 'disabled' : ''}>${L('Volver a comprobar', 'Check again')}</button><button class="btn" data-act="backupDrivers" ${S.busy ? 'disabled' : ''}>${L('Hacer copia de mis drivers', 'Back up my drivers')}</button>`)}
+    ${progressHTML()}${resumen}${S.buscandoWU ? '<div class="progress-card"><div class="pbar indet" role="progressbar" aria-label="Windows Update"><i></i></div><div class="meta" id="wu-elapsed"></div></div>' : ''}${problemas}${nuevos}${fuentes}${lista}
     ${d.respaldos.length ? `<p class="meta" style="margin-top:14px">${L('Copias de drivers guardadas', 'Saved driver backups')}: ${d.respaldos.length} · <button class="link" data-folder="drivers">${L('Abrir carpeta', 'Open folder')}</button></p>` : ''}</div>`;
 }
 // Busca drivers nuevos en Windows Update al abrir la pestaña (una vez, en segundo plano)
 function buscarDriversWU() {
   if (S.updates || S.buscandoWU) return;
-  S.buscandoWU = true;
+  S.buscandoWU = true; S.wuStart = Date.now();
   loadUpdates().catch(() => { S.updates = S.updates || { windows: [], apps: [], solos: [], wingetDisponible: false, error: 'x' }; }).finally(() => { S.buscandoWU = false; if (S.view === 'drivers') render(); });
 }
 // Marca del equipo (o de la placa en PCs armadas) con su web oficial de soporte. Nada de buscadores.
@@ -359,7 +359,7 @@ function viewActualizaciones() {
     <h2>${L('Windows y drivers', 'Windows & drivers')}<span class="sub">${normal.length} ${L('disponibles', 'available')}</span>${selAll('wu', normal.filter(x=>!x.opcional&&x.tipo!=='driver').map(x=>'wu:'+x.id))}</h2>
     ${normal.length ? `<div class="list">${normal.map((x) => `<label class="row">${chk('wu:' + x.id)}<div class="grow"><div class="name">${esc(x.titulo)}</div>${x.tipo === 'driver' && driverQueEs(x) ? `<div class="note">${esc(driverQueEs(x))}</div>` : ''}<div class="sub">${tipoTxt[x.tipo]} · ${fmtBytes(x.tamano)}${x.reinicio ? ' · ' + L('pide reiniciar', 'needs restart') : ''}${x.opcional ? ' · ' + L('opcional', 'optional') : ''}</div></div>
       <span class="badge ${x.tipo === 'seguridad' ? 'rojo' : x.opcional ? 'gris' : 'amarillo'}">${x.tipo === 'seguridad' ? L('Importante', 'Important') : x.opcional ? L('Opcional', 'Optional') : L('Recomendado', 'Recommended')}</span>
-      <button class="btn small" data-wu="${esc(x.id)}" ${S.busy ? 'disabled' : ''}>${L('Instalar', 'Install')}</button></label>`).join('')}</div>` : `<div class="banner good"><div class="grow"><b>${L('Windows está al día', 'Windows is up to date')}</b></div></div>`}
+      <button class="btn small" data-wu="${esc(x.id)}" ${S.busy ? 'disabled' : ''}>${L('Instalar', 'Install')}</button></label>`).join('')}</div>` : `<div class="banner good"><div class="grow"><b>${L('Windows Update no ofrece más actualizaciones', 'Windows Update has no more updates')}</b></div></div>`}
     ${big.length ? `<div class="banner info" style="margin-top:12px"><div class="grow"><b>${L('Hay una versión nueva de Windows disponible', 'A new Windows version is available')}</b> · ${esc(big[0].titulo)}. ${L('Por seguridad, RetroLimpia no la instala automáticamente: hazlo desde Configuración > Windows Update cuando tengas tiempo.', 'For safety RetroLimpia does not install it automatically: do it from Settings > Windows Update when you have time.')}</div></div>` : ''}
     <h2>${L('Tus programas', 'Your programs')}<span class="sub">${u.apps.length} ${L('con versión nueva', 'with a new version')}</span>${selAll('wg', keysWg)}</h2>
     ${!u.wingetDisponible ? `<div class="banner warn"><div class="grow">${L('Falta "Instalador de aplicaciones" (winget). Instálalo gratis desde Microsoft Store para poder actualizar tus programas.', 'App Installer (winget) is missing. Install it free from the Microsoft Store to update your programs.')}</div><button class="btn small" data-open="https://apps.microsoft.com/detail/9NBLGGH4NNS1">${L('Abrir Store', 'Open Store')}</button></div>`

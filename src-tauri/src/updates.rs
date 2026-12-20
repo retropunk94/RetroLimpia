@@ -155,20 +155,20 @@ pub async fn updates(app: tauri::AppHandle, install: Option<String>) -> Result<V
 }
 #[test]
 fn release_rules() {
-    assert!(result_for("6.0.1").contains("no se confirmó"));
+    assert!(result_for("6.0.2").contains("no se confirmó"));
     assert!(result_for(env!("CARGO_PKG_VERSION")).contains("confirmada"));
-    let url=format!("https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.1/RetroLimpia-6.0.1-{ARCH}-setup.exe");
+    let url=format!("https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.2/RetroLimpia-6.0.2-{ARCH}-setup.exe");
     let good = url.as_str();
-    assert!(matches_release("v6.0.1", "6.0.1", good));
-    assert!(!matches_release("v5.0.2", "6.0.1", good));
+    assert!(matches_release("v6.0.2", "6.0.2", good));
+    assert!(!matches_release("v5.0.2", "6.0.2", good));
     assert!(!matches_release(
-        "v6.0.1",
-        "6.0.1",
+        "v6.0.2",
+        "6.0.2",
         "https://example.org/app.exe"
     ));
     assert!(!matches_release(
-        "v6.0.1",
-        "6.0.1",
+        "v6.0.2",
+        "6.0.2",
         &url.replace(ARCH, "other")
     ));
     for bad in ["vv5.1.1", "v5.1.1", "5.1.1+build", "5.1.1-beta"] {

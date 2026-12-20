@@ -29,7 +29,9 @@ fn signed_round_trip() {
     let data = std::fs::read(dir.join(filename)).unwrap();
     let mut ctx = tauri::generate_context!();
     ctx.config_mut().app.windows.clear();
-    ctx.package_info_mut().version = semver::Version::parse("5.1.1").unwrap();
+    // Solo en este ensayo compilado con cfg(test), para el servidor de bucle local.
+    ctx.config_mut().plugins.0.get_mut("updater").unwrap()["dangerousInsecureTransportProtocol"] = true.into();
+    ctx.package_info_mut().version = semver::Version::parse("6.0.0").unwrap();
     let app = tauri::Builder::default()
         .any_thread()
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -52,9 +54,9 @@ fn signed_round_trip() {
         let mut manifest = original.clone();
         manifest["platforms"][platform_key]["url"] = Value::String(format!("{base}/{filename}"));
         match mode {
-            "same" => manifest["version"] = "5.1.1".into(),
+            "same" => manifest["version"] = "6.0.0".into(),
             "older" => manifest["version"] = "4.0.15".into(),
-            "version" => manifest["version"] = "6.0.1".into(),
+            "version" => manifest["version"] = "6.0.2".into(),
             _ => {}
         }
         let mut payload = data.clone();
@@ -130,10 +132,10 @@ fn signed_round_trip() {
                     assert_eq!(result, data);
                     // Exclusivo de la VM desechable sin red. La descarga ya pasó
                     // la verificación del plugin con la clave pública de producción.
-                    if mode == "valid" && std::env::var("RL_VM_UPDATE").as_deref() == Ok("6.0.0") {
+                    if mode == "valid" && std::env::var("RL_VM_UPDATE").as_deref() == Ok("6.0.1") {
                         assert_eq!(std::env::var("COMPUTERNAME").unwrap(), "RLVM51");
-                        assert_eq!(filename, format!("RetroLimpia-6.0.0-{arch}-setup.exe"));
-                        assert_eq!(u.version, "6.0.0");
+                        assert_eq!(filename, format!("RetroLimpia-6.0.1-{arch}-setup.exe"));
+                        assert_eq!(u.version, "6.0.1");
                         assert!(dir.join("Autounattend.xml").is_file());
                         let local =
                             std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap());

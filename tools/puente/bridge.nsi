@@ -10,7 +10,7 @@ CRCCheck force
 SetCompress off
 VIProductVersion "4.0.16.0"
 VIAddVersionKey "FileVersion" "4.0.16.0"
-VIAddVersionKey "FileDescription" "RetroLimpia - migración a 6.0.0"
+VIAddVersionKey "FileDescription" "RetroLimpia - migración a 6.0.1"
 VIAddVersionKey "ProductVersion" "4.0.16"
 VIAddVersionKey "LegalCopyright" "Retropunk94"
 !define OLD "Software\Microsoft\Windows\CurrentVersion\Uninstall\937de2a7-1be0-502c-a12d-660d812639ab"
@@ -38,17 +38,17 @@ Section
   ReadRegStr $1 HKCU "${NEW}" "DisplayVersion"
   StrCmp $1 "" install
   IfFileExists "${APP}" 0 fail
-  nsis_tauri_utils::SemverCompare "$1" "6.0.0"
+  nsis_tauri_utils::SemverCompare "$1" "6.0.1"
   Pop $2
   StrCmp $2 1 launch
-  StrCmp $1 "6.0.0" 0 fail
+  StrCmp $1 "6.0.1" 0 fail
   IfFileExists "${OK}" launch migrate
   install:
   ; ReadRegStr sets the NSIS error flag for a clean per-user installation.
   ClearErrors
   InitPluginsDir
   SetOutPath "$PLUGINSDIR"
-  File /oname=setup.exe "..\..\dist\6.0.0\RetroLimpia-6.0.0-x64-setup.exe"
+  File /oname=setup.exe "..\..\dist\6.0.1\RetroLimpia-6.0.1-x64-setup.exe"
   IfErrors fail
   SetOutPath "$EXEDIR"
   ClearErrors
@@ -56,7 +56,7 @@ Section
   IfErrors fail
   StrCmp $3 0 0 fail
   ReadRegStr $1 HKCU "${NEW}" "DisplayVersion"
-  StrCmp $1 "6.0.0" 0 fail
+  StrCmp $1 "6.0.1" 0 fail
   migrate:
   ClearErrors
   SetOutPath "$LOCALAPPDATA\RetroLimpia 5"
@@ -75,7 +75,7 @@ Section
   done:
 SectionEnd
 !else
-OutFile "..\..\dist\puente-6\4.0.16\RetroLimpia-Instalador-4.0.16.exe"
+OutFile "..\..\dist\puente-601\4.0.16\RetroLimpia-Instalador-4.0.16.exe"
 RequestExecutionLevel admin
 Section
   ${IfNot} ${RunningX64}
@@ -112,7 +112,7 @@ Section
     FileRead $5 $6
     FileClose $5
     StrCpy $6 $6 6
-    StrCmp $6 "6.0.0 " 0 wait
+    StrCmp $6 "6.0.1 " 0 wait
     IfFileExists "${APP}" 0 wait
     ClearErrors
     Rename "$INSTDIR\RetroLimpia.exe" "$INSTDIR\RetroLimpia-4.0.15.exe"

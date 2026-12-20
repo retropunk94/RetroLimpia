@@ -1,4 +1,4 @@
-# RetroLimpia 6.0.0 para Windows
+# RetroLimpia 6.0.1 para Windows
 
 RetroLimpia de Retropunk94. La ventana abre en Revisar mi PC. Pulsa Ctrl + K para encontrar herramientas o Personalizar para cambiar la apariencia. En la barra de título, Retro ofrece consejos y permite repetir el recorrido. La primera visita muestra la presentación y el tour. El recorrido abreviado vuelve al cambiar la versión hasta completarlo o saltarlo.
 
@@ -19,19 +19,27 @@ En el equipo de desarrollo, siete pasadas por 5 000 archivos de 512 bytes en 50 
 
 ## Distribución
 
-En el ZIP portable, Iniciar.cmd selecciona el ejecutable de la arquitectura. El instalador offline incluye WebView2. La firma de Tauri protege el actualizador y no equivale a Authenticode del editor. El instalador de Tauri conserva el nombre de producto anterior en Windows para actualizar la misma instalación. La interfaz indica la versión 6.0.0.
+En el ZIP portable, Iniciar.cmd selecciona el ejecutable de la arquitectura. El instalador offline incluye WebView2. La firma de Tauri protege el actualizador y no equivale a Authenticode del editor. El instalador conserva las claves de registro anteriores para actualizar la misma instalación. El nombre visible es RetroLimpia 6.
 
-El puente 4.0.16 instala la 6.0.0 desde la 4.0.15. En dos máquinas virtuales Windows 10 x64 con el proveedor de GitHub y un repositorio de ensayo, la migración se completó sin clics en 31 segundos. Se verificaron 27 valores en inglés y 29 en español, el inicio con Windows activado y desactivado, el archivo de preferencias original y la copia de recuperación. Para usuarios de la 5.1.1 se mantiene el canal de Tauri con confirmación.
+En la entrega anterior, el puente 4.0.16 instalaba la 6.0.0 desde la 4.0.15. En dos máquinas virtuales Windows 10 x64 con el proveedor de GitHub y un repositorio de ensayo, la migración se completó sin clics en 31 segundos. Se verificaron 27 valores en inglés y 29 en español, el inicio con Windows activado y desactivado, el archivo de preferencias original y la copia de recuperación. Para usuarios de la 5.1.1 se mantiene el canal de Tauri con confirmación.
 
 Windows 10 y 11 con WebView2. El hardware ARM64 requiere validación nativa. El alcance de las pruebas se documenta en el informe de entrega.
 
-## Resultado de las pruebas locales
+## Verificación de la 6.0.1
+
+- En Windows 10 x86 y x64 se comprobó la actualización desde 6.0.0 con el complemento de Tauri y un origen local. Se verificaron el hash instalado, el nombre visible, la reapertura y la conservación de un archivo de control. Pasaron las 60 comprobaciones normales, compactas y de instalación offline en cada arquitectura. También se verificó la desinstalación.
+- En dos sesiones de Windows 10 x64 la 4.0.15 original migró con el puente 4.0.16 sin intervención tras el inicio. Se comprobaron en disco 27 de 27 valores en inglés y 29 de 29 en español. Se utilizó el servidor de ensayo local. En x86 el puente rechazó la plataforma incompatible y el instalador directo completó 60 comprobaciones.
+- En Windows 11 ARM64 se verificaron la instalación sobre 6.0.0, la identidad del ejecutable, un archivo de control y las 60 comprobaciones en modo compacto. El inventario tardó más de 45 segundos. Se recuperaron los datos disponibles y quedaron señaladas como pendientes las consultas de estado de discos, batería, eventos e historial de actualizaciones.
+- En cada arquitectura pasaron 17 pruebas de Rust y 10 escenarios del complemento de actualización con un servidor local, incluidos el rechazo de un paquete alterado, la versión incorrecta y la descarga interrumpida. La aplicación distribuida usa HTTPS. La versión 6 busca al iniciar si el usuario lo activa y solicita confirmación antes de instalar.
+- La prueba de limpieza se hizo en un directorio temporal con 5.000 archivos, uno bloqueado. Se verificaron la cancelación, la reanudación con una nueva limpieza y la suma de bytes. La detección de descargas de NVIDIA App es local. No consulta el catálogo completo ni instala controladores.
+
+## Antecedentes de la 6.0.0
 
 Las compilaciones x64 y x86 superaron las 60 comprobaciones de inicio, navegación, vistas en dos idiomas, panel rápido, personalización, herramientas y guía, en ventana normal y compacta con gráficos básicos. Ambas completaron 16 pruebas de Rust y 10 casos del actualizador mediante servidor local. Los ensayos de interfaz con datos simulados cubrieron temas, favoritos, orden, frecuencia, comparación, buscador, presentación de resultados y rutas con caracteres especiales.
 
 En dos máquinas virtuales Windows 10 19044 x64 y x86, se instaló la 5.1.1 y se comprobó el salto a 6.0.0 con el complemento de Tauri. El programa de prueba sustituye el origen público y la acción de confirmar. Se comprobó la versión registrada, la reapertura, la eliminación del recibo pendiente, el hash del ejecutable y la conservación de un archivo de control. También se instalaron las variantes offline, se ejecutaron sus 60 comprobaciones y se desinstalaron. Los registros y una captura de la autoprueba se encuentran en pruebas. Las lecturas en directo se desactivan durante la autoprueba.
 
-No hay prueba nativa de ARM64. No se probaron en todos los equipos sensores, cambios de controladores o desinstalaciones de programas de terceros. No se realizaron pagos reales. Las pruebas no garantizan ausencia de fallos.
+En la 6.0.0 no se probó ARM64 de forma nativa. No se probaron en todos los equipos sensores, cambios de controladores o desinstalaciones de programas de terceros. No se realizaron pagos reales. Las pruebas no garantizan ausencia de fallos.
 
 ## Revisión de la interfaz y del envío de reportes
 En Windows 11 x64 se comprobó el envío desde la portable al foro privado. La publicación de prueba recibió la etiqueta Pendiente, una captura automática JPEG de 1190 × 790 y un registro TXT cuyo contenido coincidía con la vista previa. Se corrigió el fallo de captura al interpretar los colores del tema. La prueba incluyó el anuncio de novedades y el selector de tarjetas por Ko-fi y PayPal por StreamElements. No se realizó una transacción. Las pruebas de máquinas virtuales anteriores corresponden a la compilación previa a estos cambios.

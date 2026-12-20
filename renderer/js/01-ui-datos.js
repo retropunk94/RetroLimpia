@@ -22,7 +22,7 @@ async function task(label, fn, opts = {}) {
   try { return await fn(); }
   catch (e) {
     status=isCancel(e) ? "cancel" : "error";
-    if (isCancel(e)) toast(L('Tarea cancelada.', 'Task cancelled.'));
+    if (isCancel(e)) toast(S.busy.partial ? L('Limpieza detenida. Ya se liberaron ', 'Cleanup stopped. Already freed ') + S.busy.partial : L('Tarea cancelada.', 'Task cancelled.'));
     else { console.error(e); toast(L('Algo falló: ', 'Something failed: ') + cleanErr(e), 'err'); }
   }
   finally { if(before) window.six?.record(label, before, status); S.busy = null; S.cancelRequested = false; rl.setBusy && rl.setBusy(false); setStatus(''); render(); }
@@ -32,33 +32,80 @@ const isCancel = (e) => S.cancelRequested || /CANCELADO/.test(String(e && e.mess
 function checkCancel() { if (S.cancelRequested) throw new Error('CANCELADO'); }
 async function cancelTask() {
   if (!S.busy || S.cancelRequested) return;
+  const active = S.busy;
   S.cancelRequested = true;
-  if (!S.busy.cambios) await rl.cancel();   // solo lectura: se corta ya
+  if (!S.busy.cambios || S.busy.cleanup || S.busy.rechecking) {
+    S.busy.msg = L('Cancelación solicitada. Esperando un punto seguro…', 'Cancellation requested. Waiting for a safe point…');
+    try { await rl.cancel(); } catch (err) { if (S.busy !== active) return; S.cancelRequested = false; toast(cleanErr(err), 'err'); }
+  }
   else S.busy.msg = L('Cancelando al terminar el paso actual (para no dejar nada a medias)...', 'Cancelling after the current step (so nothing is left half-done)...');
   render();
   if (S.mon && !S.mon.done) renderMonitor();
 }
-function fmtEta(start, pct) {
-  const el = (Date.now() - start) / 1000;
-  if (pct < 4 || el < 4) return L('Calculando tiempo...', 'Estimating time...');
-  const left = Math.max(1, Math.round(el * (100 - pct) / pct));
-  if (left < 60) return L(`Quedan ~${left} s`, `~${left} s left`);
-  return L(`Quedan ~${Math.round(left / 60)} min`, `~${Math.round(left / 60)} min left`);
+function fmtQuieto(s) {
+  return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2,'0') + ' s';
+}
+function activityText(start, last) {
+  const now = Date.now();
+  const elapsed = Math.max(0, Math.floor((now - start) / 1000));
+  const quiet = Math.max(0, Math.floor((now - (last || start)) / 1000));
+  const since = quiet >= 10 ? L(' · Sin nuevos datos desde hace ', ' · No new data for ') + fmtQuieto(quiet) : '';
+  return L('Tiempo transcurrido ', 'Elapsed ') + fmtQuieto(elapsed) + since +
+    (quiet >= 30 ? L(' · La respuesta tarda más de lo habitual. No podemos confirmar el avance.', ' · Taking longer than usual. Progress is unconfirmed.') : '');
+}
+function cleanupText(p) {
+  if (!p || !Number.isInteger(p.files)) return '';
+  return L('Categorías completadas ', 'Categories completed ') + p.done + '/' + p.total +
+    L(' · Archivos revisados ', ' · Files checked ') + p.files.toLocaleString() + (p.estimated ? L(" de ~"," of ~") + p.estimated.toLocaleString() : "") +
+    (p.removed ? L(' · Eliminados ', ' · Deleted ') + p.removed.toLocaleString() : '') +
+    (p.bytes ? ' · ' + fmtBytes(p.bytes) : '') +
+    (p.skipped ? L(' · Omitidos ', ' · Skipped ') + p.skipped : '');
 }
 function progressHTML() {
-  if (!S.busy) return '';
-  const pct = Math.min(99, Math.round(S.busy.pct || 0));
-  if (!S.busy.ultimo) S.busy.ultimo = Date.now();
-  const quieto = Math.round((Date.now() - S.busy.ultimo) / 1000);
-  const aviso = quieto >= 60 && !S.cancelRequested ? `<div class="meta" style="margin-top:6px">⏳ ${L(`Sigue trabajando (lleva ${fmtQuieto(quieto)} sin novedades). Algunos pasos de Windows tardan; si crees que se trabó, pulsa Cancelar: no se rompe nada.`, `Still working (${fmtQuieto(quieto)} without news). Some Windows steps are slow; if you think it is stuck, press Cancel: nothing breaks.`)}</div>` : '';
-  return `<div class="progress-card"><div class="msg"><span><b>${esc(S.busy.label)}</b>${S.busy.msg ? ' · ' + esc(S.busy.msg) : ''}</span><span class="eta">${pct ? pct + '% · ' + fmtEta(S.busy.start, pct) : ''}</span></div>
-  <div class="prow"><div class="pbar ${pct ? '' : 'indet'}"><i style="width:${pct}%"></i></div>
-  <button class="btn small danger" data-act="cancel" ${S.cancelRequested ? 'disabled' : ''}>${S.cancelRequested ? L('Cancelando...', 'Cancelling...') : L('Cancelar', 'Cancel')}</button></div>${aviso}</div>`;
+  const b = S.busy;
+  if (!b) return '';
+  const pct = Math.max(0, Math.min(99, Math.floor(b.pct || 0)));
+  const details = cleanupText(b.detail);
+  return `<div class="progress-card" data-task-progress><div class="msg"><span><b>${esc(b.label)}</b>${b.msg ? ' · ' + esc(b.msg) : ''}</span><span class="eta">${pct ? (b.detail?.estimated ? '≈ ' : '') + pct + '%' : L('En curso','In progress')}</span></div>
+  <div class="prow"><div role="progressbar" aria-label="${esc(b.label)}" ${pct ? 'aria-valuenow="' + pct + '"' : ''} class="pbar ${pct ? '' : 'indet'}"><i style="width:${pct}%"></i></div>
+  <button class="btn small danger" data-act="cancel" ${S.cancelRequested ? 'disabled' : ''}>${S.cancelRequested ? L('Cancelando...', 'Cancelling...') : L('Cancelar', 'Cancel')}</button></div>
+  <div class="meta">${esc(details)}</div><div class="meta">${activityText(b.start, b.ultimo)}</div></div>`;
 }
-const fmtQuieto = (s) => s < 120 ? s + ' s' : Math.round(s / 60) + ' min';
 function updateProgressOnly() {
-  const card = document.querySelector('.progress-card');
-  if (card && S.busy) card.outerHTML = progressHTML();
+  const card = document.querySelector('[data-task-progress]');
+  if (!card || !S.busy) return;
+  const template = document.createElement('template');
+  template.innerHTML = progressHTML();
+  const next = template.content.firstElementChild;
+  // Keep the cancel button, focus and running animation alive between ticks.
+  const bar = card.querySelector('.pbar'), src = next.querySelector('.pbar');
+  bar.className = src.className;
+  bar.setAttribute('aria-label',src.getAttribute('aria-label'));
+  bar.firstElementChild.style.width = src.firstElementChild.style.width;
+  if (src.hasAttribute('aria-valuenow')) bar.setAttribute('aria-valuenow',src.getAttribute('aria-valuenow'));
+  else bar.removeAttribute('aria-valuenow');
+  for (const i of [0,2,3]) if (card.children[i].innerHTML !== next.children[i].innerHTML) card.children[i].innerHTML = next.children[i].innerHTML;
+}
+async function runCleanup(categorias) {
+  const b = S.busy;
+  b.cleanup = true;
+  b.script = 'limpieza';
+  b.ultimo = Date.now();
+  try {
+    checkCancel();
+    const selected = (S.junk?.categorias || []).filter(c => categorias.includes(c.id));
+    const estimados = selected.some(c => ['papelera', 'entrega'].includes(c.id)) ? 0 :
+      selected.reduce((n,c) => n + (c.archivos || 0), 0);
+    const result = await rl.run('limpieza', { accion:'limpiar', categorias, estimados });
+    if (result.cancelado || S.cancelRequested) {
+      S.junk = null;
+      S.junkSel = new Set();
+      S.cancelRequested = true;
+      b.partial = fmtBytes(result.liberado || 0);
+      checkCancel();
+    }
+    return result;
+  } finally { b.cleanup = false; b.script = null; b.detail = null; }
 }
 
 // ============================================================ Datos

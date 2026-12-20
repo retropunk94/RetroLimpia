@@ -60,6 +60,32 @@ if (Test-Path -LiteralPath $smi) {
     } catch {}
 }
 
+# Local download evidence only. Never execute or follow a path supplied by the JSON.
+function Get-NvidiaDownload($root, $installed) {
+    if ($installed -notmatch '^\d{3,4}\.\d{2}$') { return }
+    foreach ($channel in 'grd','sd','nsd') {
+        try {
+            $file = Get-Item -LiteralPath "$root\status\$channel\download.json" -ErrorAction Stop
+            if ($file.Length -gt 1048576) { continue }
+            $meta = Get-Content -LiteralPath $file.FullName -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+            $v = [string]$meta.version
+            if ($v -notmatch '^\d{3,4}\.\d{2}$' -or [version]$v -le [version]$installed -or [double]$meta.percentComplete -ne 100) { continue }
+            $dir = Join-Path $root "ota-artifacts\$channel"
+            foreach ($folder in [IO.DirectoryInfo]::new($dir).EnumerateDirectories()) {
+                if ($folder.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+                foreach ($pkg in $folder.EnumerateFiles("$v-*.exe")) {
+                    if ($pkg.Length -gt 0 -and !($pkg.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return $v }
+                }
+            }
+        } catch {}
+    }
+}
+foreach ($gpu in $gpus) {
+    if ($gpu.fabricante -eq 'nvidia') {
+        $gpu.descargaNvidia = Get-NvidiaDownload "$env:ProgramData\NVIDIA Corporation\NVIDIA App\UpdateFramework" $gpu.versionNvidia
+    }
+}
+
 Send-Progress 50 'Revisando la salud de los discos...' 'Checking disk health...'
 $disks = @()
 try {

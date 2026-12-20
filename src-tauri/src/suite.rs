@@ -179,7 +179,29 @@ pub fn run(name: &str, mut p: Value, progress: Option<Channel<Value>>) -> Result
     ACTIVE.fetch_add(1, Ordering::SeqCst);
     let _job = Job;
     let generation = CANCEL.load(Ordering::SeqCst);
-    let mut child = ps()
+    // Only cleanup polls a cancellation flag. Never kill a write while services are stopped.
+    struct StopFlag(Option<PathBuf>);
+    impl Drop for StopFlag {
+        fn drop(&mut self) {
+            if let Some(path) = &self.0 {
+                let _ = std::fs::remove_file(path);
+            }
+        }
+    }
+    let mut command = ps();
+    command.env_remove("RL_STOP_FILE");
+    let mut flag = StopFlag(None);
+    if name == "limpieza" && !read {
+        let dir = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("Falta LocalAppData")?)
+            .join("RetroLimpia5");
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default().as_nanos();
+        let path = dir.join(format!("stop-{}-{nonce}", std::process::id()));
+        command.env("RL_STOP_FILE", &path);
+        flag.0 = Some(path);
+    }
+    let mut child = command
         .arg(body(script))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -216,7 +238,13 @@ pub fn run(name: &str, mut p: Value, progress: Option<Channel<Value>>) -> Result
         }
     });
     let start = Instant::now();
+    let mut notified = false;
     let result = loop {
+        if !notified && generation != CANCEL.load(Ordering::SeqCst) {
+            if let Some(path) = &flag.0 {
+                notified = std::fs::File::create_new(path).is_ok() || path.is_file();
+            }
+        }
         if read
             && (generation != CANCEL.load(Ordering::SeqCst)
                 || start.elapsed() > Duration::from_secs(420))

@@ -1,19 +1,11 @@
-# Compila RetroLimpia para Windows en los servidores de GitHub (gratis para código abierto).
-# - Cada cambio subido: genera el .exe para descargar desde la pestaña "Actions".
-# - Al crear una etiqueta de versión (ej. v2.0.1): publica una "Release" con el
-#   instalador y su huella SHA-256 para comprobarlo.
-
-name: Compilar RetroLimpia
-
+name: Verificar RetroLimpia
 on:
   push:
     branches: [main]
-    tags: ['v*']
+    paths-ignore: ['docs/**', '**.md']
   workflow_dispatch:
-
 permissions:
-  contents: write
-
+  contents: read
 jobs:
   build:
     runs-on: windows-latest
@@ -35,42 +27,14 @@ jobs:
           }
           if ($fail) { exit 1 }
 
-      - name: Instalar dependencias
-        run: npm install
-
-      - name: Compilar instalador
-        run: npm run dist
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
-
-      - name: Calcular huellas SHA-256
+      - name: Pruebas de interfaz y migración
         shell: pwsh
         run: |
-          Get-ChildItem dist -Filter *.exe | ForEach-Object {
-            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)  $($_.Name)"
-          } | Set-Content dist/SHA256.txt
-          Get-Content dist/SHA256.txt
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: RetroLimpia-windows
-          path: |
-            dist/*.exe
-            dist/latest.yml
-            dist/SHA256.txt
-
-      - name: Notas de la versión
-        if: startsWith(github.ref, 'refs/tags/v')
-        shell: bash
-        run: node build/notas-version.js "${GITHUB_REF_NAME}" > RELEASE.md
-
-      - name: Publicar versión
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            dist/*.exe
-            dist/*.blockmap
-            dist/latest.yml
-            dist/SHA256.txt
-          body_path: RELEASE.md
+          npm install --prefix dist/qa jsdom@26 --no-audit --no-fund
+          if ($LASTEXITCODE) { exit 1 }
+          foreach ($test in 'test-lab','test-apoyo','test-six','puente/test') {
+            node "tools/$test.cjs"
+            if ($LASTEXITCODE) { exit 1 }
+          }
+      - name: Comprobar Rust y Tauri
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml

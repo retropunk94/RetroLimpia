@@ -221,7 +221,11 @@ footer a { color: var(--muted); }
 // Enlace directo al instalador de la última versión (si GitHub no responde, se queda la página de descargas)
 fetch('https://api.github.com/repos/retropunk94/RetroLimpia/releases/latest').then(function (r) { return r.ok ? r.json() : null; }).then(function (rel) {
   if (!rel || !rel.assets) return;
-  var exe = rel.assets.filter(function (a) { return /Instalador.*\.exe$/i.test(a.name); })[0];
+  if (!/^v[0-9]+[.][0-9]+[.][0-9]+$/.test(rel.tag_name)) return;
+  var version = rel.tag_name.slice(1);
+  var name = 'RetroLimpia-' + version + '-x64-setup.exe';
+  if (version === '4.0.15') name = 'RetroLimpia-Instalador-4.0.15.exe';
+  var exe = rel.assets.find(function (a) { return a.name === name; });
   if (exe) document.querySelectorAll('[data-descarga]').forEach(function (a) { a.href = exe.browser_download_url; });
   if (rel.tag_name) document.querySelectorAll('[data-version]').forEach(function (s) { s.textContent = '· ' + rel.tag_name; });
 }).catch(function () {});

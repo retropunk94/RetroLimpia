@@ -194,7 +194,13 @@
       const progress = new api.Channel();
       progress.onmessage = (p) => emit("progress", p);
       try {
-        return await api.invoke("suite_run", { name, params, progress });
+        const result = await api.invoke("suite_run", { name, params, progress });
+        if (name === "modojuego" && params.accion === "restaurar" && result.ok && !params.auto) {
+          // Do not immediately reactivate the same running game after a manual stop.
+          if (config.juegoAuto && config.misJuegos?.length) localStorage.pauseGameUntilExit = "1";
+          delete localStorage.autoGame5;
+        }
+        return result;
       } catch (e) {
         throw Error(String(e));
       }
@@ -245,6 +251,8 @@
             list.map((g) => g.ruta),
           ),
           game = list[idx];
+        if (!game) delete localStorage.pauseGameUntilExit;
+        if (game && localStorage.pauseGameUntilExit === "1") return;
         if (game) missing = 0;
         if (game && config.juegoAuto && localStorage.autoGame5 !== "1") {
           if (!(await run("modojuego", { accion: "estado" })).activo) {
@@ -270,10 +278,13 @@
           const status = await run("modojuego", { accion: "estado" });
           if (status.activo && status.estado?.auto) {
             const r = await run("modojuego", {
-              accion: "restaurar",
+              accion: "restaurar", auto: true,
               reabrir: config.juegoReabrir !== false,
             });
-            if (r.ok === false) return;
+            if (!r.ok) {
+              if (missing === 2) emit("juego", {activo:true, estado:status.estado, pendientes:r.pendientes || [r.mensaje]});
+              return;
+            }
             await save({
               juegoPartidas: Number(config.juegoPartidas || 0) + 1,
             });

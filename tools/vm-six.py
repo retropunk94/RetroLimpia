@@ -19,14 +19,17 @@ def add(name,p):
         iso.add_file(str(p),**opts)
 add('go.cmd',b'@echo off\r\nif /i not "%COMPUTERNAME%"=="RLVM51" exit /b 2\r\npowershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File D:\\guest.ps1\r\n')
 add('guest.ps1',Path(__file__).with_name('guest-six.ps1'))
+for name in ['modojuego','limpieza','common']:
+    add(name+'.ps1',b'\xef\xbb\xbf'+(Path(__file__).resolve().parents[1]/'scripts'/(name+'.ps1')).read_text('utf-8-sig').encode())
+add('test-game.ps1',Path(__file__).with_name('test-game.ps1'))
 add('Autounattend.xml',b'<!-- Lab only -->')
-add('old.exe',f'../../6.0.1/RetroLimpia-6.0.1-{arch}-setup.exe')
+add('old.exe',f'../../6.0.2/RetroLimpia-6.0.2-{arch}-setup.exe')
 add('new.exe',f'../verify-{arch}/retrolimpia-next.exe')
-add('offline.exe',f'../../6.0.2/RetroLimpia-6.0.2-{arch}-offline.exe')
+add('offline.exe',f'../../6.0.3/RetroLimpia-6.0.3-{arch}-offline.exe')
 add('plugin.exe',f'test6{suffix}.exe')
-name=f'RetroLimpia-6.0.2-{arch}-setup.exe'
-add(name,'../../6.0.2/'+name)
-add('latest.json','../../6.0.2/latest.json')
+name=f'RetroLimpia-6.0.3-{arch}-setup.exe'
+add(name,'../../6.0.3/'+name)
+add('latest.json','../../6.0.3/latest.json')
 iso.write('six'+suffix+'.iso')
 iso.close()
 import subprocess,json,time

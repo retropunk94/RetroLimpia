@@ -122,6 +122,7 @@ document.addEventListener('click', async (e) => {
     case 'formComodo': return formComodo();
     case 'formPunto': return formPunto();
     case 'formReset': S.settings = await rl.setSettings({ formateoPasos: {} }); return render();
+    case 'juegoEmergency': return juegoOff(true);
     case 'juegoOff': return juegoOff();
     case 'juegoAdd': return juegoAdd();
     case 'juegoReload': S.juego = null; return render();
@@ -185,8 +186,13 @@ document.addEventListener('click', async (e) => {
       });
     }
     case 'skipResidues': S.pendingResidues = null; return render();
+    case 'retryCleanup':
+      S.junkSel = new Set(cleanPending());
+      if (!S.junkSel.size) return render();
+      // Same confirmation and cancellation path as normal cleanup.
     case 'clean':
       return taskC(L('Limpiando', 'Cleaning'), async () => {
+        S.cleanReport = null;
         const r = await runCleanup([...S.junkSel]);
         toast(L('¡Liberaste ', 'You freed ') + fmtBytes(r.liberado) + '!' + (r.omitidos ? L(' · Omitidos ', ' · Skipped ') + r.omitidos : ''));
         ganar('liberado', r.liberado);
@@ -196,6 +202,7 @@ document.addEventListener('click', async (e) => {
         S.busy.msg = ''; S.busy.pct = 0; S.busy.ultimo = Date.now();
         updateProgressOnly();
         await loadJunk();
+        S.cleanReport = r;
         if (r.liberado >= 1024 ** 3) setTimeout(() => apoyoOfrecer(L(`Acabas de liberar ${fmtBytes(r.liberado)}.`, `You just freed ${fmtBytes(r.liberado)}.`)), 0);
       });
     case 'reloadJunk': S.junk = null; return render();

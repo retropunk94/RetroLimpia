@@ -1,8 +1,8 @@
 ﻿$ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot\..\.."
-$out='dist/puente-602/4.0.16'
+$out='dist/puente-603/4.0.16'
 New-Item -ItemType Directory -Force $out,dist/qa/bridge|Out-Null
-$pkg=(Resolve-Path dist/6.0.2/RetroLimpia-6.0.2-x64-setup.exe).Path
+$pkg=(Resolve-Path dist/6.0.3/RetroLimpia-6.0.3-x64-setup.exe).Path
 $env:RL_PACKAGE_TEST=$pkg
 cargo test --offline --locked --manifest-path src-tauri/Cargo.toml check_package -- --ignored
 if($LASTEXITCODE){throw 'Firma de Tauri'}

@@ -1,4 +1,4 @@
-# RetroLimpia 6.0.2 para Windows
+# RetroLimpia 6.0.3 para Windows
 
 RetroLimpia de Retropunk94. La ventana abre en Revisar mi PC. Pulsa Ctrl + K para encontrar herramientas o Personalizar para cambiar la apariencia. En la barra de título, Retro ofrece consejos y permite repetir el recorrido. La primera visita muestra la presentación y el tour. El recorrido abreviado vuelve al cambiar la versión hasta completarlo o saltarlo.
 
@@ -33,7 +33,17 @@ Una descarga solo se acepta si coincide con la versión estable publicada, la di
 
 El instalador por usuario trabaja sobre la instalación existente. El supervisor conserva una copia del ejecutable anterior, espera a que termine el instalador y comprueba que la interfaz nueva confirma el arranque. Si el instalador falla o el nuevo proceso termina antes de confirmar, intenta restaurar el ejecutable y el número de versión y bloquea el reintento automático de esa versión. La recuperación no revierte todo Windows ni sustituye una copia de seguridad. Si un proceso sigue abierto pero no confirma el arranque en 100 segundos, se evita cerrarlo a la fuerza. La recuperación puede requerir intervención si Windows bloquea los archivos.
 
-En la 6.0.0 y la 6.0.1 hay que confirmar una vez desde Ajustes. El puente de la 4.0.15 x64 conserva su flujo automático y ahora instala la 6.0.2.
+En la 6.0.0 y la 6.0.1 hay que confirmar una vez desde Ajustes. El puente de la 4.0.15 x64 conserva su flujo automático y ahora instala la 6.0.3.
+
+## Pruebas de la 6.0.3
+
+- Windows 10 x64 y x86, en máquinas virtuales desechables sin red. Limpieza detectó un archivo bloqueado, liberó 77 bytes y recuperó los 55 restantes al reintentar. Modo Juego suave restauró el plan de energía. Se simularon errores persistentes en servicios, energía y archivo de recuperación, reutilización de identificadores de proceso y restauración de la prioridad original. Las sesiones anteriores a 6.0.3 no guardaban esa prioridad.
+- Prueba de 5.000 archivos temporales, cancelación, recuento de bytes y reintento. La interfaz diferencia archivos en uso, solo lectura y acceso denegado. La nueva medición puede incluir archivos regenerados. Se reintentan categorías con omisiones y espacio medible tras confirmar. La papelera queda excluida del reintento.
+- Windows 10 x64 y x86. Actualización desde 6.0.2 mediante el complemento de Tauri con servidor local, validación de firma, comprobación del ejecutable, reapertura, conservación del archivo de prueba, 60 comprobaciones normales y 60 compactas. Instalación sin conexión, 60 comprobaciones y desinstalación.
+- Windows 11 ARM64 en un ejecutor nativo. Instalación sobre 6.0.2, estado local, huella del ejecutable y 60 comprobaciones en modo compacto. En las tres arquitecturas se ejecutaron 17 pruebas de Rust y la prueba del complemento de actualización con paquetes válidos, manipulados e interrumpidos.
+- En Windows 10 x64 se probó la actualización automática desde una 6.0.2 instrumentada con origen local, preferencias sintéticas y la clave pública de producción. El paquete de destino fue el instalador firmado de distribución. Sin interacción tras el arranque, se comprobaron el recibo, el ejecutable y las preferencias persistidas de WebView2. La copia inicial desde el CD virtual heredaba el atributo de solo lectura y la 6.0.2 no pudo reemplazarla. Se repitió el ensayo conservando los atributos del archivo instalado. La actualización requiere acceso de escritura. Al inyectar un fallo después de instalar se recuperó la huella de la 6.0.2 y se bloqueó el reintento de esa versión. La primera lectura del registro de WebView2 no confirmó el perfil tras la reversión. Al repetir la prueba, el propio cliente recuperado leyó los seis ajustes personalizados antes de aplicar los valores predeterminados.
+- El puente de la 4.0.15 x64 se probó desde un servidor de laboratorio en inglés y español. Se verificaron 27 y 29 campos respectivamente, el inicio con Windows, la copia de recuperación y el ejecutable. En x86 se confirmó el rechazo del puente incompatible y se usó el instalador directo.
+- No se midieron los tirones del equipo que originó el reporte. La recuperación de emergencia aplica los cambios registrados sin reabrir programas y mantiene el archivo de recuperación si Windows rechaza un paso.
 
 ## Pruebas de la 6.0.2
 

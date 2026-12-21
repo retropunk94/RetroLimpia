@@ -90,6 +90,16 @@ function Show-CleanupProgress([switch]$Force) {
     [Console]::Out.WriteLine('@@PROGRESS ' + ($data|ConvertTo-Json -Compress))
     [Console]::Out.Flush()
 }
+function Skip-Item($reason) {
+    $meter.skipped++
+    $reasons[$reason]++
+}
+function Get-Reason($err) {
+    $code=$err.Exception.GetBaseException().HResult -band 65535
+    switch ($code) {
+        32 {'busy'} 33 {'busy'} 5 {'access'} 2 {'gone'} 3 {'gone'} default {'other'}
+    }
+}
 function Measure-OrClean([string]$Path,[string]$Filter,[bool]$Remove) {
     $size=[int64]0
     if (!$Path -or $meter.cancelled) { return $size }
@@ -99,7 +109,7 @@ function Measure-OrClean([string]$Path,[string]$Filter,[bool]$Remove) {
         if (![IO.Directory]::Exists($root) -and ![IO.File]::Exists($root)) { return $size }
         $current=$root
         while ($current) {
-            if ([IO.File]::GetAttributes($current) -band [IO.FileAttributes]::ReparsePoint) { $meter.skipped++; return $size }
+            if ([IO.File]::GetAttributes($current) -band [IO.FileAttributes]::ReparsePoint) { Skip-Item link; return $size }
             $parent=[IO.Directory]::GetParent($current)
             if (!$parent) { break }
             $current=$parent.FullName
@@ -112,34 +122,36 @@ function Measure-OrClean([string]$Path,[string]$Filter,[bool]$Remove) {
             if (($clock.ElapsedMilliseconds - $meter.last) -ge 400) { Show-CleanupProgress; if ($meter.cancelled) { break } }
             try {
                 $node.Refresh()
-                if (!$node.Exists -or ($node.Attributes -band [IO.FileAttributes]::ReparsePoint)) { $meter.skipped++; continue }
+                if (!$node.Exists -or ($node.Attributes -band [IO.FileAttributes]::ReparsePoint)) { Skip-Item link; continue }
                 if ($node -is [IO.DirectoryInfo]) {
                     $pattern=if ($Filter) {$Filter} else {'*'}
                     foreach ($entry in $node.EnumerateFileSystemInfos($pattern)) {
                         if (($clock.ElapsedMilliseconds - $meter.last) -ge 400) { Show-CleanupProgress; if ($meter.cancelled) { break } }
-                        if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) { $meter.skipped++; continue }
+                        if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) { Skip-Item link; continue }
                         if ($entry -is [IO.DirectoryInfo]) { if (!$Filter) { $pending.Push($entry) }; continue }
                         $meter.files++
+                        if ($meter.files -eq 512) { Show-CleanupProgress -Force }
+                        if (($meter.files % 128) -eq 0 -and $env:RL_STOP_FILE -and [IO.File]::Exists($env:RL_STOP_FILE)) { $meter.cancelled=$true; break }
                         try {
                             $len=$entry.Length
                             $size+=$len
                             if ($Remove) {
-                                if ($entry.IsReadOnly) { $meter.skipped++; continue }
+                                if ($entry.IsReadOnly) { Skip-Item readonly; continue }
                                 $entry.Delete()
                                 $meter.removed++
                                 $meter.bytes+=$len
                             }
-                        } catch { $meter.skipped++ }
+                        } catch { Skip-Item (Get-Reason $_) }
                     }
                 } else {
                     $meter.files++
                     $size+=$node.Length
                     if ($Remove -and !$node.IsReadOnly) { $node.Delete(); $meter.bytes+=$size; $meter.removed++ }
-                    elseif ($Remove) { $meter.skipped++ }
+                    elseif ($Remove) { Skip-Item readonly }
                 }
-            } catch { $meter.skipped++ }
+            } catch { Skip-Item (Get-Reason $_) }
         }
-    } catch { $meter.skipped++ }
+    } catch { Skip-Item (Get-Reason $_) }
     return $size
 }
 function Measure-Special($cat,$key) {
@@ -155,6 +167,8 @@ $meter.total=$sel.Count
 $out=[Collections.Generic.List[object]]::new()
 foreach ($k in $sel) {
     $startCount=$meter.files
+    $priorBytes=$meter.bytes
+    $reasons=@{}
     $cat=$categories[$k]
     $stageEs=$(if ($clean) {'Limpiando · '} else {'Midiendo · '})+$labels[$k][0]
     $stageEn=$(if ($clean) {'Cleaning · '} else {'Measuring · '})+$labels[$k][1]
@@ -171,7 +185,7 @@ foreach ($k in $sel) {
         try {
             if ($k -eq 'papelera') { Clear-RecycleBin -Force -ErrorAction Stop }
             else { Delete-DeliveryOptimizationCache -Force -ErrorAction Stop | Out-Null }
-        } catch { $meter.skipped++ }
+        } catch { Skip-Item (Get-Reason $_) }
         $after=Measure-Special $cat $k
         if (!$meter.cancelled) { $meter.bytes+=[Math]::Max([int64]0,[int64]($before-$after)) }
     } elseif ($k -eq 'papelera') { $size=Get-RecycleSize }
@@ -189,11 +203,11 @@ foreach ($k in $sel) {
                 if ($meter.cancelled) { break }
                 $size+=Measure-OrClean $r $cat.filtro $clean
             }
-        } catch { $meter.skipped++; Send-Log 'aviso' 'Se omitió una categoría.' }
+        } catch { Skip-Item (Get-Reason $_); Send-Log 'aviso' 'Se omitió una categoría.' }
         finally { foreach ($svc in $stopped) { Start-Service -Name $svc -ErrorAction SilentlyContinue } }
     }
     if ($meter.cancelled) { break }
-    $out.Add(@{id=$k;archivos=($meter.files-$startCount);tamano=$size;color=$cat.color})
+    $out.Add(@{id=$k;archivos=($meter.files-$startCount);tamano=$size;color=$cat.color;liberado=($meter.bytes-$priorBytes);motivos=$reasons})
     $meter.done++
 }
 if ($clean) { Write-RLLog ("Limpieza: {0} archivos, {1} bytes, omitidos {2}, cancelada {3}" -f $meter.removed,$meter.bytes,$meter.skipped,$meter.cancelled) }

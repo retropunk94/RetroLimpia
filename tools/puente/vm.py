@@ -31,9 +31,9 @@ if variant: add('spanish.txt',b'es')
 add('old.exe','../bridge/old.exe')
 if online: add('github.txt',b'RetroLimpia' if official else b'rl6-update-lab-4015')
 for n in [] if online else ['RetroLimpia-Instalador-4.0.16.exe','latest.yml']:
-    add(n,'../../puente-602/4.0.16/'+n)
+    add(n,'../../puente-603/4.0.16/'+n)
 add('new.exe',f'../verify-{arch}/retrolimpia-next.exe')
-if not online: add('setup.exe',f'../../6.0.2/RetroLimpia-6.0.2-{arch}-setup.exe')
+if not online: add('setup.exe',f'../../6.0.3/RetroLimpia-6.0.3-{arch}-setup.exe')
 iso.write('bridge'+suffix+'.iso')
 iso.close()
 import subprocess,json,time

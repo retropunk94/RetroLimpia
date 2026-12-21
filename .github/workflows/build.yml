@@ -26,6 +26,7 @@ jobs:
             if ($errs) { $fail = $true; $errs | ForEach-Object { Write-Host "::error file=$($_.Extent.File),line=$($_.Extent.StartLineNumber)::$($_.Message)" } }
           }
           if ($fail) { exit 1 }
+          ./tools/test-game.ps1
 
       - name: Pruebas de interfaz y migración
         shell: pwsh

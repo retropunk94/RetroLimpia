@@ -33,7 +33,15 @@ $SUGERIDOS = @{
 $NAVEGADORES = '^(chrome|msedge|brave|firefox|opera|opera_gx|vivaldi)$'
 
 function Leer-Estado { if (Test-Path -LiteralPath $estadoFile) { try { return Get-Content -LiteralPath $estadoFile -Raw -Encoding UTF8 | ConvertFrom-Json } catch {} }; return $null }
-function Guardar-Estado($e) { $e | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $estadoFile -Encoding UTF8 -ErrorAction Stop }
+function Guardar-Estado($e) {
+    $tmp=$estadoFile+'.'+[guid]::NewGuid()
+    [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($estadoFile)) | Out-Null
+    [IO.File]::WriteAllText($tmp,($e|ConvertTo-Json -Depth 6))
+    if ([IO.File]::Exists($estadoFile)) {
+        [IO.File]::Replace($tmp,$estadoFile,$tmp+'.old')
+        [IO.File]::Delete($tmp+'.old')
+    } else { [IO.File]::Move($tmp,$estadoFile) }
+}
 # Procesos de ESTA sesión con ese nombre exacto (sin comodines y sin tocar otros usuarios)
 function Get-Exactos([string]$n) {
     $ses = (Get-Process -Id $PID).SessionId
@@ -41,7 +49,7 @@ function Get-Exactos([string]$n) {
 }
 # Un solo Modo Juego a la vez (botón y modo automático nunca se pisan)
 $mutex = New-Object System.Threading.Mutex($false, 'Global\RetroLimpiaModoJuego')
-try { [void]$mutex.WaitOne(90000) } catch [System.Threading.AbandonedMutexException] {}
+try { if (!$mutex.WaitOne(15000)) { Send-Result @{ok=$false;mensaje='Modo Juego ocupado. Reintenta en unos segundos.'}; return } } catch [System.Threading.AbandonedMutexException] {}
 
 function Get-Apps {
     $sesion = (Get-Process -Id $PID).SessionId
@@ -75,13 +83,14 @@ function Set-Reg($ruta, $nombre, $valor, $lista) {
     if (-not (Test-Path $ruta)) { New-Item -Path $ruta -Force | Out-Null }
     $orig = (Get-ItemProperty -Path $ruta -Name $nombre -ErrorAction SilentlyContinue).$nombre
     $lista.Add([pscustomobject]@{ ruta = $ruta; nombre = $nombre; original = $orig; existia = ($null -ne $orig) })
+    Guardar-Estado $estado
     Set-ItemProperty -Path $ruta -Name $nombre -Value $valor -Type DWord -Force
 }
 
 switch ($p.accion) {
     'listar' {
         $e = Leer-Estado
-        Send-Result @{ apps = @(Get-Apps); activo = [bool]($e -and $e.activo); estado = $e }
+        Send-Result @{ apps = @(Get-Apps); activo = [bool]($e -or (Test-Path -LiteralPath $estadoFile)); estado = $e }
     }
     'estado' { $e = Leer-Estado; Send-Result @{ activo = [bool]($e -and $e.activo); estado = $e } }
     'activar' {
@@ -95,7 +104,7 @@ switch ($p.accion) {
         $hecho = New-Object System.Collections.Generic.List[string]
         $noCerrados = New-Object System.Collections.Generic.List[string]
         $estado = [ordered]@{ activo = $true; desde = (Get-Date).ToString('o'); intensidad = $int; juego = [string]$p.juego; auto = [bool]$p.auto; plan = $null; reg = $reg; servicios = $serv; cerrados = $cerrados }
-        # Se guarda ANTES de tocar nada: si algo se corta, siempre se puede restaurar. Si no se puede guardar, no se toca nada.
+        $estado.prioridades=[Collections.Generic.List[object]]::new()
         try { Guardar-Estado $estado } catch { Send-Result @{ ok = $false; mensaje = 'No se pudo guardar el estado del Modo Juego: no se cambió nada.' }; return }
 
         # 1) Cerrar lo que el usuario eligió (nunca lo protegido)
@@ -133,6 +142,7 @@ switch ($p.accion) {
             $act = (& powercfg /getactivescheme) -join ' '
             if ($act -match '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})') {
                 $estado.plan = $Matches[1]
+                Guardar-Estado $estado
                 $lista = (& powercfg /list) -join ' '
                 if ($lista -match $PLAN_ALTO -and $estado.plan -ne $PLAN_ALTO) { & powercfg /setactive $PLAN_ALTO | Out-Null; $hecho.Add('energia') }
             }
@@ -156,7 +166,7 @@ switch ($p.accion) {
             foreach ($s in $paraParar) {
                 $sv = Get-Service -Name $s -ErrorAction SilentlyContinue
                 if ($sv -and $sv.Status -eq 'Running') {
-                    try { Stop-Service -Name $s -Force -ErrorAction Stop; $serv.Add($s) } catch {}
+                    try { $serv.Add($s); Guardar-Estado $estado; Stop-Service -Name $s -ErrorAction Stop } catch {}
                 }
             }
             if ($serv.Count) { $hecho.Add('servicios') }
@@ -164,7 +174,17 @@ switch ($p.accion) {
         }
         # 3) A tope: el juego con prioridad alta
         if ($int -eq 'atope') {
-            foreach ($jn in $excluir) { Get-Exactos $jn | ForEach-Object { try { $_.PriorityClass = 'High'; $hecho.Add('prioridad') } catch {} } }
+            foreach ($jn in ($excluir | Select-Object -Unique)) {
+                foreach ($proc in (Get-Exactos $jn)) {
+                    try {
+                        $item=@{ id=$proc.Id; inicio=$proc.StartTime.ToFileTimeUtc().ToString(); original=$proc.PriorityClass.ToString() }
+                        $estado.prioridades.Add($item)
+                        Guardar-Estado $estado
+                        $proc.PriorityClass='High'
+                        $hecho.Add('prioridad')
+                    } catch { Send-Log 'aviso' 'No se pudo aplicar prioridad alta.' }
+                }
+            }
         }
         Write-RLLog ('Modo Juego activado (' + $int + '): ' + ($hecho -join ', '))
         Send-Progress 100 'Listo' 'Done'
@@ -172,17 +192,55 @@ switch ($p.accion) {
     }
     'restaurar' {
         $e = Leer-Estado
-        if (-not $e) { Remove-Item -LiteralPath $estadoFile -Force -ErrorAction SilentlyContinue; Send-Result @{ ok = $true; nada = $true }; return }
-        Send-Progress 20 'Devolviendo el PC a como estaba...' 'Putting your PC back as it was...'
-        if ($e.plan) { try { & powercfg /setactive $e.plan | Out-Null } catch {} }
-        foreach ($r in @($e.reg)) {
-            try {
-                if ($r.existia) { Set-ItemProperty -Path $r.ruta -Name $r.nombre -Value $r.original -Type DWord -Force }
-                else { Remove-ItemProperty -Path $r.ruta -Name $r.nombre -ErrorAction SilentlyContinue }
-            } catch {}
+        if (!$e -or !$e.activo -or !$e.desde) {
+            if (Test-Path -LiteralPath $estadoFile) { Send-Result @{ok=$false; pendientes=@('archivo de estado / state file')}; return }
+            Send-Result @{ok=$true;nada=$true}; return
         }
-        Send-Progress 50 'Reanudando tareas de Windows...' 'Resuming Windows tasks...'
-        foreach ($s in @($e.servicios)) { try { Start-Service -Name $s -ErrorAction Stop } catch {} }
+        $fallos=[Collections.Generic.List[string]]::new()
+        for ($turno=0;$turno -lt 2;$turno++) {
+            $fallos.Clear()
+            Send-Progress (15+45*$turno) 'Verificando la restauración' 'Verifying restoration'
+            if ($e.plan) {
+                try {
+                    $plan=([guid]$e.plan).ToString()
+                    if (((& powercfg /getactivescheme) -join ' ') -notmatch $plan) { & powercfg /setactive $plan | Out-Null }
+                    if (((& powercfg /getactivescheme) -join ' ') -notmatch $plan) { throw 'plan' }
+                } catch { $fallos.Add('energía / power') }
+            }
+            foreach ($r in $e.reg) {
+                try {
+                    $key=Get-Item -LiteralPath $r.ruta -ErrorAction Stop
+                    if ($r.existia) { Set-ItemProperty -LiteralPath $r.ruta -Name $r.nombre -Value $r.original -Type DWord -Force -ErrorAction Stop }
+                    elseif ($null -ne $key.GetValue($r.nombre)) { Remove-ItemProperty -LiteralPath $r.ruta -Name $r.nombre -ErrorAction Stop }
+                    $v=(Get-Item -LiteralPath $r.ruta -ErrorAction Stop).GetValue($r.nombre)
+                    if (($r.existia -and $v -ne $r.original) -or (!$r.existia -and $null -ne $v)) { throw 'registry' }
+                } catch { $fallos.Add("registro / registry $($r.nombre)") }
+            }
+            foreach ($s in $e.servicios) {
+                try {
+                    if ((Get-Service $s -ErrorAction Stop).Status -ne 'Running') { Start-Service -Name $s -ErrorAction Stop }
+                    if ((Get-Service $s -ErrorAction Stop).Status -ne 'Running') { throw 'service' }
+                } catch { $fallos.Add($s) }
+            }
+            foreach ($item in $e.prioridades) {
+                try {
+                    $proc=Get-Process -Id $item.id -ErrorAction Ignore
+                    if (!$proc) { continue }
+                    if (!$proc.StartTime) { throw 'identity' }
+                    if ($proc.StartTime.ToFileTimeUtc().ToString() -ne $item.inicio) { continue }
+                    $proc.PriorityClass=$item.original
+                    $proc.Refresh()
+                    if ($proc.PriorityClass.ToString() -ne $item.original) { throw 'priority' }
+                } catch { $fallos.Add("prioridad / priority $($item.id)") }
+            }
+            if (!$fallos.Count) { break }
+            if (!$turno) { Start-Sleep -Milliseconds 800 }
+        }
+        if (!$fallos.Count) {
+            try { Remove-Item -LiteralPath $estadoFile -Force -ErrorAction Stop; if (Test-Path -LiteralPath $estadoFile) { throw 'state' } }
+            catch { $fallos.Add('archivo de estado / state file') }
+        }
+        if ($fallos.Count) { Send-Result @{ok=$false; pendientes=$fallos.ToArray()}; return }
         $reabiertos = 0
         if ($p.reabrir) {
             Send-Progress 75 'Volviendo a abrir lo que se cerró...' 'Reopening what was closed...'
@@ -194,7 +252,6 @@ switch ($p.accion) {
             }
         }
         $mins = 0; try { $mins = [int]((Get-Date) - [datetime]$e.desde).TotalMinutes } catch {}
-        Remove-Item -LiteralPath $estadoFile -Force -ErrorAction SilentlyContinue
         Write-RLLog ('Modo Juego restaurado tras ' + $mins + ' min')
         Send-Progress 100 'Listo' 'Done'
         Send-Result @{ ok = $true; minutos = $mins; reabiertos = $reabiertos }

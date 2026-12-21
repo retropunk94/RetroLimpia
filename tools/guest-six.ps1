@@ -17,7 +17,7 @@ function Smoke($v,$params='--autoprueba'){
  if(Test-Path $file){Move-Item $file "$work\$([guid]::NewGuid()).json"}
  RunLab $app $params 100
  $r=Get-Content $file -Raw|ConvertFrom-Json
- if(!$r.ok -or $r.version -ne $v -or ($v -eq '6.0.2' -and $r.checks.Count -ne 60)){throw 'smoke failed'}
+ if(!$r.ok -or $r.version -ne $v -or ($v -eq '6.0.3' -and $r.checks.Count -ne 60)){throw 'smoke failed'}
  Report "PASS $v $params checks=$($r.checks.Count)"
 }
 function RemoveLabApp{
@@ -32,34 +32,62 @@ try{
  New-Item $work -ItemType Directory -Force|Out-Null
  Report "elevated=$(([Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))"
  if(Test-Path $app){throw 'dirty vm'}
- Report 'install 6.0.1'
+ Report (& D:\test-game.ps1 -Source D:\modojuego.ps1)
+ function ModuleResult($file,$parameters){
+   $encoded=[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($parameters|ConvertTo-Json -Compress)))
+   $lines=& powershell.exe -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File $file -P $encoded
+   $line=$lines|Where-Object {$_ -like '@@RESULT *'}|Select-Object -Last 1
+   if(!$line){throw "No result $file"}
+   $line.Substring(9)|ConvertFrom-Json
+ }
+ $prev=$env:TEMP
+ $env:TEMP=Join-Path $work 'clean-test'
+ New-Item $env:TEMP -ItemType Directory -Force|Out-Null
+ try{
+   $c=@{accion='limpiar';categorias=@('temp_usuario')}
+   [IO.File]::WriteAllBytes("$env:TEMP\free.bin",[byte[]]::new(77))
+   $stream=[IO.File]::Open("$env:TEMP\busy.bin",'Create','ReadWrite','None')
+   $stream.SetLength(55)
+   try{$r=ModuleResult D:\limpieza.ps1 $c}finally{$stream.Dispose()}
+   if($r.liberado -ne 77 -or $r.categorias[0].motivos.busy -ne 1){throw "cleanup $($r|ConvertTo-Json -Depth 6 -Compress)"}
+   $r=ModuleResult D:\limpieza.ps1 $c
+   if($r.liberado -ne 55 -or $r.omitidos){throw 'cleanup retry'}
+   Report 'PASS cleanup reason, retry and bytes'
+   $before=(& powercfg /getactivescheme) -join ' '
+   $r=ModuleResult D:\modojuego.ps1 @{accion='activar';intensidad='suave';cerrar=@();prueba=$true}
+   if(!$r.ok -or $r.yaActivo){throw 'activate'}
+   $r=ModuleResult D:\modojuego.ps1 @{accion='restaurar';prueba=$true;reabrir=$false}
+   if(!$r.ok -or $r.nada -or (Test-Path "$env:TEMP\rl-modojuego-prueba.json") -or ((& powercfg /getactivescheme) -join ' ') -ne $before){throw 'restore'}
+   Report 'PASS game mode and original power plan'
+ }finally{$env:TEMP=$prev}
+ Report 'install 6.0.2'
  RunLab "$PSScriptRoot\old.exe" '/S' 420
  Report "installed $(VersionNow)"
- Smoke '6.0.1'
+ Smoke '6.0.2'
  Set-Content "$base\lab.txt" 'preserve'
  $env:RL_FEED=$PSScriptRoot
- $env:RL_VM_UPDATE='6.0.2'
+ $env:RL_VM_UPDATE='6.0.3'
  Report 'Tauri install'
  try{
  RunLab "$PSScriptRoot\plugin.exe" 'signed_round_trip --ignored --nocapture'
- for($i=0;$i -lt 90;$i++){if((VersionNow) -eq '6.0.2' -and !(Test-Path "$base\actualizacion-pendiente.txt")){break};Start-Sleep 1}
+ for($i=0;$i -lt 90;$i++){if((VersionNow) -eq '6.0.3' -and !(Test-Path "$base\actualizacion-pendiente.txt")){break};Start-Sleep 1}
  Report "plugin version $(VersionNow) receiptPending=$(Test-Path "$base\actualizacion-pendiente.txt")"
  }catch{Report "FAIL plugin $_"}
  $proc=Get-Process retrolimpia-next -ErrorAction SilentlyContinue
  if(!$proc -or (Test-Path "$base\actualizacion-pendiente.txt")){throw "no relaunch or no receipt"};if($proc){Report 'PASS relaunched';[void]$proc.CloseMainWindow();if(!$proc.WaitForExit(15000)){throw 'close failed'}}
- if((VersionNow) -ne '6.0.2'){throw 'upgrade failed'}; if((Get-FileHash $app).Hash -ne (Get-FileHash "$PSScriptRoot\new.exe").Hash){throw 'app hash'}
+ if((VersionNow) -ne '6.0.3'){throw 'upgrade failed'}; if((Get-FileHash $app).Hash -ne (Get-FileHash "$PSScriptRoot\new.exe").Hash){throw 'app hash'}
  if((Get-Content "$base\lab.txt") -ne 'preserve'){throw 'state'}
  if((Get-ItemProperty $key).DisplayName -ne 'RetroLimpia 6'){throw 'branding'}
  $desktop=[Environment]::GetFolderPath('Desktop')
  if(Test-Path "$desktop\RetroLimpia 5.lnk"){throw 'old shortcut'}
  Report 'PASS hash and state, DisplayName and shortcut check'
- Smoke '6.0.2'
- Smoke '6.0.2' '--autoprueba --compacta --graficos-basicos'
+ Smoke '6.0.3'
+ Smoke '6.0.3' '--autoprueba --compacta --graficos-basicos'
  RemoveLabApp
 
  Report 'offline package'
  RunLab "$PSScriptRoot\offline.exe" '/S'
- Smoke '6.0.2'
+ Smoke '6.0.3'
  RemoveLabApp
  Report 'DONE'
 }catch{Report "FAIL $_ $($_.InvocationInfo.ScriptLineNumber)"}finally{$port.Close()}

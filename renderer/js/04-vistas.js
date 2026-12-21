@@ -198,12 +198,42 @@ function viewProgramas() {
       <button class="btn primary" data-act="uninstallSel" ${S.busy ? 'disabled' : ''}>${L('Desinstalar', 'Uninstall')} (${S.sel.size})</button></div>` : ''}</div>`;
 }
 
+function cleanPending() {
+  const last = arr(S.cleanReport?.categorias);
+  return S.junk.categorias.filter(c => c.tamano > 0 && last.some(r => r.id === c.id &&
+    Object.keys(r.motivos || {}).length && c.id !== 'papelera')).map(c => c.id);
+}
+function cleanSummary() {
+  const result = S.cleanReport;
+  if (!result || S.busy) return '';
+  const names = {
+    busy:L('En uso','In use'), readonly:L('Solo lectura','Read-only'),
+    access:L('Acceso denegado','Access denied'), link:L('Enlace protegido','Protected link'),
+    gone:L('Ya no existe','Already gone'), other:L('Windows no completó la operación','Windows could not complete the operation')
+  };
+  const hints = {
+    navegadores:L('Cierra Chrome, Edge, Brave o Firefox.', 'Close Chrome, Edge, Brave or Firefox.'),
+    shaders:L('Cierra los juegos. La caché gráfica se vuelve a crear.', 'Close games. Graphics caches rebuild.'),
+    launchers:L('Cierra Steam, Battle.net y Discord.', 'Close Steam, Battle.net and Discord.')
+  };
+  const lines = arr(result.categorias).map(r => {
+    const bytes = S.junk.categorias.find(c => c.id === r.id)?.tamano;
+    const reasons = Object.entries(r.motivos || {}).map(([k,n]) => (names[k] || names.other)+' × '+n);
+    const title = JUNK[r.id];
+    return `<p><b>${esc(title ? L(title[0],title[1]) : r.id)}</b> · ${fmtBytes(r.liberado)} ${L('liberados','freed')} · ${bytes == null ? '—' : fmtBytes(bytes)} ${L('ahora','now')}
+    <br>${esc(reasons.join(' · '))} ${bytes ? hints[r.id] || (r.motivos?.busy ? L('Cierra las aplicaciones que usan estos archivos.', 'Close apps using these files.') : '') : ''}</p>`;
+  });
+  return `<section class="card" role="status"><h3>${L('Espacio liberado','Freed space')} · ${fmtBytes(result.liberado)}</h3>
+    ${lines.join('')}<p class="meta">${L('La nueva medición puede incluir archivos recién creados.', 'The new scan may include newly created files.')}</p>
+    ${cleanPending().length ? `<button class="btn ghost" data-act="retryCleanup">${L('Reintentar categorías con omisiones', 'Retry skipped categories')}</button>` : ''}</section>`;
+}
+
 function viewLimpieza() {
   if (!S.junk) return loadingView(L('Limpieza', 'Cleanup'), loadJunk);
   const cats = S.junk.categorias;
   const total = cats.filter((c) => S.junkSel.has(c.id)).reduce((a, c) => a + c.tamano, 0);
   return `<div class="view">${banners()}${head(L('Limpieza', 'Cleanup'), L('Borra archivos que no sirven para nada. Nunca toca tus documentos, fotos, contraseñas ni historial.', 'Deletes useless files. Never touches your documents, photos, passwords or history.'), `<button class="btn ghost" data-act="reloadJunk">${L('Volver a medir', 'Measure again')}</button>`)}
-    ${progressHTML()}${apoyoHTML()}
+    ${cleanSummary()}${progressHTML()}${apoyoHTML()}
     <div class="list">${cats.map((c) => { const [es, en, des, den] = JUNK[c.id] || [c.id, c.id, '', '']; return `<label class="row ${c.tamano ? '' : 'disabled'}"><input type="checkbox" class="check" data-junk="${c.id}" ${S.junkSel.has(c.id) ? 'checked' : ''} ${c.tamano ? '' : 'disabled'}>
       <div class="grow"><div class="name">${L(es, en)}</div><div class="note">${L(des, den)}</div></div>
       <span class="badge ${c.color}">${c.color === 'verde' ? L('Seguro', 'Safe') : L('Revisa antes', 'Check first')}</span><div class="size">${fmtBytes(c.tamano)}</div></label>`; }).join('')}</div>

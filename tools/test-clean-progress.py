@@ -36,8 +36,20 @@ with tempfile.TemporaryDirectory(prefix='rl-safe-') as tmp:
         (t/'stop').unlink()
         done=run(t)
         assert not done['cancelado'] and done['omitidos']==1
+        assert done['categorias'][0]['motivos']=={'busy':1}
+        assert done['categorias'][0]['liberado']==done['liberado']
         assert done['liberado']+partial['liberado']==4999*3
         assert (t/'outside').read_bytes()==b'unrelated'
     finally:lock.close()
     assert run(t)['liberado']==3
+    protected=d/'readonly.tmp'
+    protected.write_bytes(b'keep')
+    protected.chmod(0o444)
+    try:
+        result=run(t)
+        assert result['categorias'][0]['motivos']=={'readonly':1}
+        assert result['liberado']==0 and protected.read_bytes()==b'keep'
+    finally:
+        protected.chmod(0o666)
+    assert run(t)['liberado']==4
 print('PASS progress, partial cancellation, locked file, byte counts and scope')

@@ -36,8 +36,8 @@ try{
   if((RunLab D:\setup.exe '/S') -ne 0){throw 'setup'}
   if((RunLab $app '--autoprueba') -ne 0){throw 'smoke'}
   $sm=Get-Content "$base\autoprueba.json" -Raw|ConvertFrom-Json
-  if(!$sm.ok -or $sm.version -ne '6.0.2'){throw 'checks'}
-  Report "PASS direct 6.0.2 checks=$($sm.checks.Count)"
+  if(!$sm.ok -or $sm.version -ne '6.0.3'){throw 'checks'}
+  Report "PASS direct 6.0.3 checks=$($sm.checks.Count)"
  }else{
   $meta=Get-ItemProperty $reg
   Report "Installed $($meta.DisplayVersion) $($meta.DisplayIcon)"
@@ -72,12 +72,12 @@ try{
     for($try=0;$try -lt 8;$try++){
       try {
         $res=Invoke-WebRequest -UseBasicParsing -TimeoutSec 12 -Uri "https://github.com/retropunk94/$repo/releases.atom"
-        if($res.Content -match 'releases/tag/v6.0.2'){ $connected=$true;break }
+        if($res.Content -match 'releases/tag/v6.0.3'){ $connected=$true;break }
       }catch{Report "Feed check $($_.Exception.Message)"}
       Start-Sleep 5
     }
     if(!$connected){throw 'GitHub feed not ready'}
-    Report 'PASS GitHub releases.atom v6.0.2'
+    Report 'PASS GitHub releases.atom v6.0.3'
   }else{
   [IO.File]::WriteAllLines("$dir\resources\app-update.yml",@('provider: generic','url: http://127.0.0.1:18401/','updaterCacheDirName: retrolimpia-updater'))
   $server=Start-Job {
@@ -112,12 +112,12 @@ try{
    if((Test-Path $receipt) -and (Get-ItemProperty $reg).DisplayVersion -eq '4.0.16'){break}
   }
   Report "receipt $(Get-Content $receipt)"
-  if((Get-Content $receipt) -ne '6.0.2 29 false'){throw 'profile verification'}
+  if((Get-Content $receipt) -ne '6.0.3 29 false'){throw 'profile verification'}
   Start-Sleep 12
   Report "bridge=$((Get-Item $exe).VersionInfo.FileVersion) installed=$((Get-ItemProperty $key).DisplayVersion)"
   if((Get-ItemProperty $reg).DisplayVersion -ne '4.0.16' -or (Get-Item $exe).VersionInfo.FileVersion -ne '4.0.16.0'){throw 'no bridge'}
   if((Get-FileHash "$dir\RetroLimpia-4.0.15.exe").Hash -ne $oldHash){throw 'recovery'}
-  if((Get-ItemProperty $key).DisplayVersion -ne '6.0.2' -or (Get-FileHash $app).Hash -ne (Get-FileHash D:\new.exe).Hash){throw 'binary'}
+  if((Get-ItemProperty $key).DisplayVersion -ne '6.0.3' -or (Get-FileHash $app).Hash -ne (Get-FileHash D:\new.exe).Hash){throw 'binary'}
   if(!(Get-Process retrolimpia-next -ErrorAction SilentlyContinue)){throw 'not running'}
   if([bool](Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).RetroLimpia5 -ne $pref.inicioWindows){throw 'startup'}
   $after=Get-Content "$old\ajustes.json" -Raw|ConvertFrom-Json

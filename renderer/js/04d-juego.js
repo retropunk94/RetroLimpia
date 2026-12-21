@@ -11,6 +11,7 @@ const LOGROS = [[1, '🎮', 'Primera partida', 'First game'], [5, '🕹️', 'Ju
 
 async function loadJuego() {
   const r = obj(await rl.run('modojuego', { accion: 'listar' }));
+  if (r.ok === false) throw Error(r.mensaje || L('Modo Juego ocupado','Game Mode busy'));
   S.juego = { apps: arr(r.apps), activo: !!r.activo, estado: r.estado || null };
   S.info.juegoActivo = S.juego.activo;
   if (!S.juegoSel) {
@@ -32,10 +33,12 @@ function viewJuego() {
     const e = j.estado || {};
     return `<div class="view">${banners()}${head(L('Modo Juego', 'Game Mode'), desc)}
       <div class="card juego-on"><div class="juego-big">🕶️</div><div class="grow"><h3>${L('Modo Juego activo', 'Game Mode on')}</h3>
-        <p>${L(`Desde hace ${minutosDesde(e.desde)} · intensidad <b>${L(...INTENSIDAD[e.intensidad || 'equilibrado'].slice(1, 3))}</b>`, `For ${minutosDesde(e.desde)} · <b>${L(...INTENSIDAD[e.intensidad || 'equilibrado'].slice(1, 3))}</b> intensity`)}${arr(e.cerrados).length ? L(` · cerré ${arr(e.cerrados).length} programa(s)`, ` · closed ${arr(e.cerrados).length} program(s)`) : ''}</p>
+        <p>${L(`Desde hace ${(e.desde ? minutosDesde(e.desde) : '—')} · intensidad <b>${L(...(INTENSIDAD[e.intensidad] || INTENSIDAD.equilibrado).slice(1, 3))}</b>`, `For ${(e.desde ? minutosDesde(e.desde) : '—')} · <b>${L(...(INTENSIDAD[e.intensidad] || INTENSIDAD.equilibrado).slice(1, 3))}</b> intensity`)}${arr(e.cerrados).length ? L(` · cerré ${arr(e.cerrados).length} programa(s)`, ` · closed ${arr(e.cerrados).length} program(s)`) : ''}</p>
         <label class="inline"><input type="checkbox" class="check" data-juego-reabrir ${st.juegoReabrir !== false ? 'checked' : ''}> ${L('Volver a abrir lo que cerré', 'Reopen what I closed')}</label></div>
         <button class="btn primary big" data-act="juegoOff" ${S.busy ? 'disabled' : ''}>${L('Terminé de jugar: restaurar', 'Done playing: restore')}</button></div>
-      <p class="meta">${L('¿Se cerró RetroLimpia o se apagó el PC a mitad? No pasa nada: al volver, este botón sigue aquí y lo deja todo como estaba.', 'Did RetroLimpia close or the PC shut down midway? No problem: this button stays here and puts everything back.')}</p></div>`;
+      ${S.gameErrors ? `<div class="card" role="alert"><b>${L('Restauración incompleta','Incomplete restoration')}</b><p>${esc(S.gameErrors.join(' · '))}</p></div>` : ''}
+      <div class="card"><button class="btn ghost" data-act="juegoEmergency" ${S.busy?'disabled':''}>${L('Restauración de emergencia','Emergency restore')}</button>
+      <p class="meta">${L('Reintenta los cambios guardados sin volver a abrir programas. Si algo falla, conservamos el estado para reintentarlo.', 'Retry saved changes without reopening apps. If a step fails, the recovery data is kept.')}</p></div></div>`;
   }
   const libres = j.apps.filter((a) => !a.protegido), prot = j.apps.filter((a) => a.protegido);
   const ram = libres.filter((a) => S.juegoSel.has(a.nombre)).reduce((s, a) => s + (Number(a.ram) || 0), 0);
@@ -82,9 +85,15 @@ function juegoOn(juego) {
   });
 }
 
-function juegoOff() {
+function juegoOff(emergency = false) {
   return taskC(L('Devolviendo el PC a como estaba', 'Putting your PC back'), async () => {
-    const r = obj(await rl.run('modojuego', { accion: 'restaurar', reabrir: S.settings.juegoReabrir !== false }));
+    const r = obj(await rl.run('modojuego', { accion: 'restaurar', reabrir: !emergency && S.settings.juegoReabrir !== false }));
+    if (!r.ok) {
+      S.gameErrors = r.pendientes || [r.mensaje || L('No se pudo verificar', 'Unable to verify')];
+      await loadJuego();
+      return;
+    }
+    S.gameErrors = null;
     const partidas = (Number(S.settings.juegoPartidas) || 0) + (r.nada ? 0 : 1);
     S.settings = await rl.setSettings({ juegoPartidas: partidas });
     const logro = LOGROS.find(([n]) => n === partidas);
@@ -105,6 +114,13 @@ async function juegoAdd() {
 }
 // El proceso principal avisa cuando se abre o se cierra uno de "Mis juegos" (modo automático)
 if (rl.onJuego) rl.onJuego((ev) => {
+  S.gameErrors = ev.pendientes || null;
+  if (ev.pendientes) {
+    S.info.juegoActivo = true;
+    S.juego = { ...S.juego, activo:true, estado:ev.estado };
+    toast(L('Restauración pendiente. Revisa Modo Juego.', 'Recovery pending. Check Game Mode.'));
+    render(); return;
+  }
   S.info.juegoActivo = !!ev.activo;
   if (ev.activo) { S.juego = { ...(S.juego || { apps: [] }), activo: true, estado: ev.estado }; retroReacciona('gafas', L(`Detecté ${ev.juego}. ¡Modo Juego activo! 😎`, `Detected ${ev.juego}. Game Mode on! 😎`), 5000); }
   else { S.juego = null; if (ev.partidas) S.settings.juegoPartidas = ev.partidas; toast(L('Cerraste el juego: todo vuelve a estar como antes.', 'Game closed: everything is back to normal.')); }

@@ -4,7 +4,7 @@ Set-Location "$PSScriptRoot/.."
 $v=(Get-Content src-tauri/tauri.conf.json -Raw|ConvertFrom-Json).version
 $out="dist/$v"
 [IO.Directory]::CreateDirectory((Join-Path $PWD $out))|Out-Null
-$manifest=[ordered]@{version=$v;notes='Ahora puedes recibir actualizaciones firmadas en segundo plano. RetroLimpia espera a que termines, conserva tus ajustes y permite desactivar esta opción en Ajustes.';pub_date=[DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ');platforms=[ordered]@{}}
+$manifest=[ordered]@{version=$v;notes='Modo Juego verifica la restauración y reintenta si falla. Limpieza explica las omisiones y permite reintentar las categorías pendientes.';pub_date=[DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ');platforms=[ordered]@{}}
 foreach($entry in @(@('x64','x86_64','',0x8664),@('x86','i686','i686-pc-windows-msvc/',0x14c),@('arm64','aarch64','aarch64-pc-windows-msvc/',0xaa64))){
  $arch,$platform,$folder,$machine=$entry
  $dir="src-tauri/target/"+$folder+"release"

@@ -195,7 +195,7 @@
       progress.onmessage = (p) => emit("progress", p);
       try {
         const result = await api.invoke("suite_run", { name, params, progress });
-        if (name === "modojuego" && params.accion === "restaurar" && result.ok && !params.auto) {
+        if (name === "modojuego" && params.accion === "restaurar" && result.ok && !params.auto && !params.soloServicios) {
           // Do not immediately reactivate the same running game after a manual stop.
           if (config.juegoAuto && config.misJuegos?.length) localStorage.pauseGameUntilExit = "1";
           delete localStorage.autoGame5;
@@ -288,7 +288,7 @@
             await save({
               juegoPartidas: Number(config.juegoPartidas || 0) + 1,
             });
-            emit("juego", { activo: false, partidas: config.juegoPartidas });
+            emit("juego", { activo: false, serviciosPendientes:r.serviciosPendientes, partidas: config.juegoPartidas });
           }
           delete localStorage.autoGame5;
         }

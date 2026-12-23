@@ -17,7 +17,7 @@ function Smoke($v,$params='--autoprueba'){
  if(Test-Path $file){Move-Item $file "$work\$([guid]::NewGuid()).json"}
  RunLab $app $params 100
  $r=Get-Content $file -Raw|ConvertFrom-Json
- if(!$r.ok -or $r.version -ne $v -or ($v -eq '6.0.3' -and $r.checks.Count -ne 60)){throw 'smoke failed'}
+ if(!$r.ok -or $r.version -ne $v -or ($v -eq '6.0.4' -and $r.checks.Count -ne 60)){throw 'smoke failed'}
  Report "PASS $v $params checks=$($r.checks.Count)"
 }
 function RemoveLabApp{
@@ -59,35 +59,62 @@ try{
    $r=ModuleResult D:\modojuego.ps1 @{accion='restaurar';prueba=$true;reabrir=$false}
    if(!$r.ok -or $r.nada -or (Test-Path "$env:TEMP\rl-modojuego-prueba.json") -or ((& powercfg /getactivescheme) -join ' ') -ne $before){throw 'restore'}
    Report 'PASS game mode and original power plan'
+   $legacy=Join-Path $env:TEMP 'rl-modojuego-prueba.json'
+   @{activo=$true;desde=(Get-Date).ToString('o');servicios=@('bits');reg=@();prioridades=@();intensidad='atope'}|ConvertTo-Json|Set-Content $legacy -Encoding UTF8
+   $r=ModuleResult D:\modojuego.ps1 @{accion='restaurar';prueba=$true;reabrir=$false}
+   if(!$r.ok -or (Test-Path $legacy)){throw 'legacy BITS lock'}
+   $view=ModuleResult D:\modojuego.ps1 @{accion='listar';prueba=$true}
+   if($view.activo -or ($r.serviciosPendientes.Count -and $view.serviciosPendientes -notcontains 'bits')){throw 'legacy service warning'}
+   Report "PASS BITS legacy state, game inactive, pending=$($view.serviciosPendientes.Count)"
+   $r=ModuleResult D:\modojuego.ps1 @{accion='activar';intensidad='atope';cerrar=@();prueba=$true}
+   if(!$r.ok -or $r.estado.servicios.Count){throw 'unexpected service suspension'}
+   $r=ModuleResult D:\modojuego.ps1 @{accion='restaurar';prueba=$true;reabrir=$false}
+   if(!$r.ok -or (Test-Path $legacy)){throw "all out restore $($r.pendientes)"}
+   Report 'PASS all out, no suspended services'
  }finally{$env:TEMP=$prev}
- Report 'install 6.0.2'
+ Report 'install 6.0.3'
  RunLab "$PSScriptRoot\old.exe" '/S' 420
  Report "installed $(VersionNow)"
- Smoke '6.0.2'
+ Smoke '6.0.3'
  Set-Content "$base\lab.txt" 'preserve'
  $env:RL_FEED=$PSScriptRoot
- $env:RL_VM_UPDATE='6.0.3'
+ $env:RL_VM_UPDATE='6.0.4'
  Report 'Tauri install'
  try{
  RunLab "$PSScriptRoot\plugin.exe" 'signed_round_trip --ignored --nocapture'
- for($i=0;$i -lt 90;$i++){if((VersionNow) -eq '6.0.3' -and !(Test-Path "$base\actualizacion-pendiente.txt")){break};Start-Sleep 1}
+ for($i=0;$i -lt 90;$i++){if((VersionNow) -eq '6.0.4' -and !(Test-Path "$base\actualizacion-pendiente.txt")){break};Start-Sleep 1}
  Report "plugin version $(VersionNow) receiptPending=$(Test-Path "$base\actualizacion-pendiente.txt")"
  }catch{Report "FAIL plugin $_"}
  $proc=Get-Process retrolimpia-next -ErrorAction SilentlyContinue
  if(!$proc -or (Test-Path "$base\actualizacion-pendiente.txt")){throw "no relaunch or no receipt"};if($proc){Report 'PASS relaunched';[void]$proc.CloseMainWindow();if(!$proc.WaitForExit(15000)){throw 'close failed'}}
- if((VersionNow) -ne '6.0.3'){throw 'upgrade failed'}; if((Get-FileHash $app).Hash -ne (Get-FileHash "$PSScriptRoot\new.exe").Hash){throw 'app hash'}
+ if((VersionNow) -ne '6.0.4'){throw 'upgrade failed'}; if((Get-FileHash $app).Hash -ne (Get-FileHash "$PSScriptRoot\new.exe").Hash){throw 'app hash'}
  if((Get-Content "$base\lab.txt") -ne 'preserve'){throw 'state'}
  if((Get-ItemProperty $key).DisplayName -ne 'RetroLimpia 6'){throw 'branding'}
  $desktop=[Environment]::GetFolderPath('Desktop')
  if(Test-Path "$desktop\RetroLimpia 5.lnk"){throw 'old shortcut'}
  Report 'PASS hash and state, DisplayName and shortcut check'
- Smoke '6.0.3'
- Smoke '6.0.3' '--autoprueba --compacta --graficos-basicos'
+ Smoke '6.0.4'
+ Smoke '6.0.4' '--autoprueba --compacta --graficos-basicos'
  RemoveLabApp
 
+ Report 'manual repair over installed 6.0.3 with stale game state'
+ RunLab "$PSScriptRoot\old.exe" '/S'
+ $dir=Join-Path $env:ProgramData 'RetroLimpia'
+ New-Item $dir -ItemType Directory -Force|Out-Null
+ $file=Join-Path $dir 'modojuego-estado.json'
+ if(Test-Path $file){throw 'dirty game profile'}
+ @{activo=$true;desde=(Get-Date).ToString('o');servicios=@('bits');reg=@();prioridades=@();intensidad='atope'}|ConvertTo-Json|Set-Content $file -Encoding UTF8
+ $hash=(Get-FileHash $file).Hash
+ $setup=Get-ChildItem D:\RetroLimpia-6.0.4-*-setup.exe|Select-Object -First 1
+ RunLab $setup.FullName '/S'
+ if((VersionNow) -ne '6.0.4' -or $hash -ne (Get-FileHash $file).Hash){throw 'overinstall'}
+ $r=ModuleResult D:\modojuego.ps1 @{accion='restaurar';reabrir=$false}
+ if(!$r.ok -or (Test-Path $file)){throw 'overinstall restore'}
+ Report 'PASS direct repair with existing 6.0.3 state'
+ RemoveLabApp
  Report 'offline package'
  RunLab "$PSScriptRoot\offline.exe" '/S'
- Smoke '6.0.3'
+ Smoke '6.0.4'
  RemoveLabApp
  Report 'DONE'
 }catch{Report "FAIL $_ $($_.InvocationInfo.ScriptLineNumber)"}finally{$port.Close()}

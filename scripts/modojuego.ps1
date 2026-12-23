@@ -8,6 +8,7 @@ $p = Read-Params $EntradaB64
 
 $estadoFile = Join-Path $Global:RLBase 'modojuego-estado.json'
 if ($p.prueba) { $estadoFile = Join-Path $env:TEMP 'rl-modojuego-prueba.json' }
+$serviceFile=$estadoFile+'.services'
 $PLAN_ALTO = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
 
 # Lo que NUNCA se ofrece cerrar: streaming, chat de voz, launchers (los juegos los necesitan), drivers y audio
@@ -90,7 +91,12 @@ function Set-Reg($ruta, $nombre, $valor, $lista) {
 switch ($p.accion) {
     'listar' {
         $e = Leer-Estado
-        Send-Result @{ apps = @(Get-Apps); activo = [bool]($e -or (Test-Path -LiteralPath $estadoFile)); estado = $e }
+        $pending=@()
+        if ([IO.File]::Exists($serviceFile)) {
+            try { $pending=@(([IO.File]::ReadAllText($serviceFile)|ConvertFrom-Json -ErrorAction Stop)) }
+            catch { $pending=@('archivo ilegible / unreadable file') }
+        }
+        Send-Result @{ apps = @(Get-Apps); serviciosPendientes=$pending; activo = [bool]($e -or (Test-Path -LiteralPath $estadoFile)); estado = $e }
     }
     'estado' { $e = Leer-Estado; Send-Result @{ activo = [bool]($e -and $e.activo); estado = $e } }
     'activar' {
@@ -158,19 +164,7 @@ switch ($p.accion) {
                 $hecho.Add('notificaciones')
             } catch {}
             Guardar-Estado $estado
-            $paraParar = @('wuauserv', 'bits', 'dosvc')                     # descargas de Windows Update en pausa
-            # Si Windows está INSTALANDO una actualización ahora mismo, no se interrumpe
-            if (Get-Process -Name TrustedInstaller, TiWorker -ErrorAction SilentlyContinue) { $paraParar = @(); Send-Log 'info' 'Windows está instalando una actualización: no se pausa' 'Windows is installing an update: not paused' }
-            if ($int -eq 'atope') { $paraParar += @('WSearch', 'SysMain') }  # indexado y precarga en pausa
-            Send-Progress 80 'Pausando tareas de Windows que usan disco e internet...' 'Pausing Windows tasks that use disk and internet...'
-            foreach ($s in $paraParar) {
-                $sv = Get-Service -Name $s -ErrorAction SilentlyContinue
-                if ($sv -and $sv.Status -eq 'Running') {
-                    try { $serv.Add($s); Guardar-Estado $estado; Stop-Service -Name $s -ErrorAction Stop } catch {}
-                }
-            }
-            if ($serv.Count) { $hecho.Add('servicios') }
-            Guardar-Estado $estado
+            # Los servicios de Windows conservan su ciclo de inicio y parada.
         }
         # 3) A tope: el juego con prioridad alta
         if ($int -eq 'atope') {
@@ -191,7 +185,16 @@ switch ($p.accion) {
         Send-Result @{ ok = $true; hecho = @($hecho | Select-Object -Unique); cerrados = $cerrados.Count; noCerrados = @($noCerrados); estado = $estado }
     }
     'restaurar' {
-        $e = Leer-Estado
+        $permitidos=@('bits','wuauserv','dosvc','WSearch','SysMain')
+        if ($p.soloServicios) {
+            if (![IO.File]::Exists($serviceFile)) { Send-Result @{ok=$true;nada=$true}; return }
+            try {
+                $names=@(([IO.File]::ReadAllText($serviceFile)|ConvertFrom-Json -ErrorAction Stop))
+                if (!$names.Count) { throw 'empty' }
+                $e=@{activo=$true;desde=(Get-Date);servicios=$names}
+            } catch { Send-Result @{ok=$false;pendientes=@('archivo ilegible / unreadable file')}; return }
+        } else { $e = Leer-Estado }
+        $pend=[Collections.Generic.List[string]]::new()
         if (!$e -or !$e.activo -or !$e.desde) {
             if (Test-Path -LiteralPath $estadoFile) { Send-Result @{ok=$false; pendientes=@('archivo de estado / state file')}; return }
             Send-Result @{ok=$true;nada=$true}; return
@@ -199,6 +202,7 @@ switch ($p.accion) {
         $fallos=[Collections.Generic.List[string]]::new()
         for ($turno=0;$turno -lt 2;$turno++) {
             $fallos.Clear()
+            $pend.Clear()
             Send-Progress (15+45*$turno) 'Verificando la restauración' 'Verifying restoration'
             if ($e.plan) {
                 try {
@@ -217,10 +221,11 @@ switch ($p.accion) {
                 } catch { $fallos.Add("registro / registry $($r.nombre)") }
             }
             foreach ($s in $e.servicios) {
+                if ($s -isnot [string] -or $s -notin $permitidos) { $fallos.Add('servicio desconocido / unknown service'); continue }
                 try {
                     if ((Get-Service $s -ErrorAction Stop).Status -ne 'Running') { Start-Service -Name $s -ErrorAction Stop }
                     if ((Get-Service $s -ErrorAction Stop).Status -ne 'Running') { throw 'service' }
-                } catch { $fallos.Add($s) }
+                } catch { $pend.Add($s) }
             }
             foreach ($item in $e.prioridades) {
                 try {
@@ -233,8 +238,27 @@ switch ($p.accion) {
                     if ($proc.PriorityClass.ToString() -ne $item.original) { throw 'priority' }
                 } catch { $fallos.Add("prioridad / priority $($item.id)") }
             }
-            if (!$fallos.Count) { break }
+            if (!$fallos.Count -and !$pend.Count) { break }
             if (!$turno) { Start-Sleep -Milliseconds 800 }
+        }
+        if ($fallos.Count) { Send-Result @{ok=$false;pendientes=@($fallos.ToArray()+$pend.ToArray())}; return }
+        if ($pend.Count -or $p.soloServicios) {
+            # Un fallo de escritura conserva intacta la recuperación original.
+            try {
+                if ($pend.Count) {
+                    $names=$pend.ToArray()
+                    if (!$p.soloServicios -and [IO.File]::Exists($serviceFile)) {
+                        $names+=@(([IO.File]::ReadAllText($serviceFile)|ConvertFrom-Json -ErrorAction Stop))
+                    }
+                    $tmp=$serviceFile+'.'+[guid]::NewGuid()
+                    [IO.File]::WriteAllText($tmp,(ConvertTo-Json -InputObject @($names|Select-Object -Unique) -Compress))
+                    if ([IO.File]::Exists($serviceFile)) {
+                        [IO.File]::Replace($tmp,$serviceFile,$tmp+'.old')
+                        [IO.File]::Delete($tmp+'.old')
+                    } else { [IO.File]::Move($tmp,$serviceFile) }
+                } else { [IO.File]::Delete($serviceFile) }
+            } catch { Send-Result @{ok=$false;pendientes=@('archivo de servicios / services file')}; return }
+            if ($p.soloServicios) { Send-Result @{ok=(!$pend.Count); pendientes=$pend.ToArray()}; return }
         }
         if (!$fallos.Count) {
             try { Remove-Item -LiteralPath $estadoFile -Force -ErrorAction Stop; if (Test-Path -LiteralPath $estadoFile) { throw 'state' } }
@@ -252,9 +276,9 @@ switch ($p.accion) {
             }
         }
         $mins = 0; try { $mins = [int]((Get-Date) - [datetime]$e.desde).TotalMinutes } catch {}
-        Write-RLLog ('Modo Juego restaurado tras ' + $mins + ' min')
+        Write-RLLog ('Modo Juego finalizado. Servicios pendientes ' + $pend.Count + '. Minutos ' + $mins + ' min')
         Send-Progress 100 'Listo' 'Done'
-        Send-Result @{ ok = $true; minutos = $mins; reabiertos = $reabiertos }
+        Send-Result @{ ok = $true; serviciosPendientes=$pend.ToArray(); minutos = $mins; reabiertos = $reabiertos }
     }
     default { Send-Result @{ ok = $false } }
 }

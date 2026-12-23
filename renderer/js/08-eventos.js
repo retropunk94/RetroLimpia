@@ -122,6 +122,7 @@ document.addEventListener('click', async (e) => {
     case 'formComodo': return formComodo();
     case 'formPunto': return formPunto();
     case 'formReset': S.settings = await rl.setSettings({ formateoPasos: {} }); return render();
+    case 'retryGameServices': return retryGameServices();
     case 'juegoEmergency': return juegoOff(true);
     case 'juegoOff': return juegoOff();
     case 'juegoAdd': return juegoAdd();

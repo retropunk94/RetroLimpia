@@ -310,13 +310,19 @@ function viewDrivers() {
       ? `<div class="banner info"><div class="grow"><b>${L('Windows Update no ofrece otros drivers', 'Windows Update offers no other drivers')}</b> · ${L('El fabricante puede tener versiones más recientes. Revisa su aplicación.', 'Your vendor may offer newer versions. Check its app.')}</div></div>`
       : `<div class="banner info"><div class="grow"><b>${L('Sin errores de dispositivo detectados', 'No device errors detected')}</b> · ${L('Buscando drivers nuevos en Windows Update… (puede tardar 1-2 minutos)', 'Looking for new drivers on Windows Update… (may take 1-2 minutes)')}</div></div>`;
   // 2) Dispositivos que no funcionan
+  const guia = p => {
+    if (Number(p.codigo) !== 10) return '';
+    const amd = /AMD.*PSP/i.test(p.dispositivo);
+    return '<p class="meta">' + L('Código 10 · Reinicia Windows. Si continúa, busca el controlador para tu modelo exacto en la web oficial del fabricante del equipo.', 'Code 10 · Restart Windows. If it persists, look for the driver for your exact model on the PC manufacturer’s support site.') +
+      (amd ? L(' Para AMD PSP revisa el paquete de chipset, no solo el de gráficos.', ' For AMD PSP, check the chipset package as well as the graphics driver.') : '') + '</p>';
+  };
   const faltan = prob.filter(sinDriver);
   const boton = (p) => sinDriver(p)
     ? `<button class="btn small" data-act="drvFuentes">${L('Dónde conseguirlo', 'Where to get it')}</button>`
     : `<button class="btn small primary" data-pnpfix="${esc(p.id)}" ${S.busy ? 'disabled' : ''}>🔧 ${L('Intentar arreglar', 'Try to fix')}</button>`;
   const problemas = prob.length ? `<h2>${L('Dispositivos que no funcionan', 'Devices that are not working')}</h2>
     ${faltan.length ? `<p class="meta">${L('Los que no tienen driver no se arreglan reiniciándolos: hay que instalar el suyo. Si Windows Update lo tiene, aparece abajo con su botón Instalar; si no, está en la web oficial de la marca.', 'Devices without a driver are not fixed by restarting them: their driver must be installed. If Windows Update has it, it shows below with an Install button; if not, it is on the brand official website.')}</p>` : ''}
-    <div class="list">${prob.map((p) => `<div class="row"><div class="grow"><div class="name">${esc(p.dispositivo)}</div><div class="sub">${L(...(PNP_CODES[p.codigo] || ['Tiene un problema.', 'Has a problem.']))}</div>${S.settings.modoExperto ? `<div class="tech">${L('Código', 'Code')} ${p.codigo} · ${esc(p.id)}</div>` : ''}</div>${boton(p)}</div>`).join('')}</div>` : '';
+    <div class="list">${prob.map((p) => `<div class="row"><div class="grow"><div class="name">${esc(p.dispositivo)}</div><div class="sub">${L(...(PNP_CODES[p.codigo] || ['Tiene un problema.', 'Has a problem.']))}</div>${guia(p)}${S.settings.modoExperto ? `<div class="tech">${L('Código', 'Code')} ${p.codigo} · ${esc(p.id)}</div>` : ''}</div>${boton(p)}</div>`).join('')}</div>` : '';
   // 3) Drivers nuevos oficiales (Windows Update)
   const nuevos = wuDrv.length ? `<h2 id="drv-wu">${L('Drivers nuevos de Windows Update', 'New drivers from Windows Update')}<span class="sub">${L('oficiales y probados por Microsoft', 'official and tested by Microsoft')}</span></h2><div class="list">${wuDrv.map((u) => `<div class="row"><div class="grow"><div class="name">${esc(driverQueEs(u) || u.titulo)}</div><div class="sub">${esc(u.titulo)} · ${fmtBytes(u.tamano)}</div></div><button class="btn small primary" data-wu="${esc(u.id)}" ${S.busy ? 'disabled' : ''}>${L('Instalar', 'Install')}</button></div>`).join('')}</div>` : '';
   // 4) Fuentes oficiales: gráfica y marca del equipo

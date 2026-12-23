@@ -4,15 +4,15 @@
 // y con un botón todo vuelve a como estaba. OBS, Discord, launchers y periféricos nunca se tocan.
 const INTENSIDAD = {
   suave: ['🌱', 'Suave', 'Gentle', ['Cierra solo lo que tú marques', 'Pone el PC a máxima potencia'], ['Closes only what you tick', 'Sets your PC to max power']],
-  equilibrado: ['⚖️', 'Equilibrado', 'Balanced', ['Todo lo de Suave', 'Silencia las notificaciones', 'Activa el Modo Juego de Windows', 'Pausa las descargas de Windows Update'], ['Everything in Gentle', 'Mutes notifications', 'Turns on Windows Game Mode', 'Pauses Windows Update downloads']],
-  atope: ['🔥', 'A tope', 'All out', ['Todo lo de Equilibrado', 'Pausa el indexado de archivos y la precarga de Windows', 'Da prioridad alta a tu juego'], ['Everything in Balanced', 'Pauses file indexing and Windows preloading', 'Gives your game high priority']]
+  equilibrado: ['⚖️', 'Equilibrado', 'Balanced', ['Todo lo de Suave', 'Silencia las notificaciones', 'Activa el Modo Juego de Windows'], ['Everything in Gentle', 'Mutes notifications', 'Turns on Windows Game Mode']],
+  atope: ['🔥', 'A tope', 'All out', ['Todo lo de Equilibrado', 'Da prioridad alta a tu juego'], ['Everything in Balanced', 'Gives your game high priority']]
 };
 const LOGROS = [[1, '🎮', 'Primera partida', 'First game'], [5, '🕹️', 'Jugador habitual', 'Regular player'], [25, '🏆', 'Veterano', 'Veteran'], [100, '👑', 'Leyenda', 'Legend']];
 
 async function loadJuego() {
   const r = obj(await rl.run('modojuego', { accion: 'listar' }));
   if (r.ok === false) throw Error(r.mensaje || L('Modo Juego ocupado','Game Mode busy'));
-  S.juego = { apps: arr(r.apps), activo: !!r.activo, estado: r.estado || null };
+  S.juego = { servicios: arr(r.serviciosPendientes), apps: arr(r.apps), activo: !!r.activo, estado: r.estado || null };
   S.info.juegoActivo = S.juego.activo;
   if (!S.juegoSel) {
     const guardados = arr(S.settings.juegoCerrar);
@@ -40,11 +40,15 @@ function viewJuego() {
       <div class="card"><button class="btn ghost" data-act="juegoEmergency" ${S.busy?'disabled':''}>${L('Restauración de emergencia','Emergency restore')}</button>
       <p class="meta">${L('Reintenta los cambios guardados sin volver a abrir programas. Si algo falla, conservamos el estado para reintentarlo.', 'Retry saved changes without reopening apps. If a step fails, the recovery data is kept.')}</p></div></div>`;
   }
+  const services = arr(j.servicios);
+  const warning = services.length ? `<div class="banner warn" role="alert"><div class="grow"><b>${L('Modo Juego desactivado · Servicios por revisar','Game Mode off · Check services')}</b>
+    <p>${esc(services.join(', '))}</p><p>${L('Windows gestiona estos servicios. Una sesión anterior no pudo confirmar su inicio. Puedes reintentar sin activar el Modo Juego. Si persiste, reinicia Windows y revisa Windows Update.', 'Windows manages these services. An earlier session could not verify startup. Retry without activating Game Mode. If this persists, restart Windows and check Windows Update.')}</p></div>
+    <button class="btn small" data-act="retryGameServices" ${S.busy?'disabled':''}>${L('Reintentar servicios','Retry services')}</button></div>` : '';
   const libres = j.apps.filter((a) => !a.protegido), prot = j.apps.filter((a) => a.protegido);
   const ram = libres.filter((a) => S.juegoSel.has(a.nombre)).reduce((s, a) => s + (Number(a.ram) || 0), 0);
   const juegos = arr(st.misJuegos);
   return `<div class="view">${banners()}${head(L('Modo Juego', 'Game Mode'), desc, `<button class="btn ghost" data-act="juegoReload" ${S.busy ? 'disabled' : ''}>${L('Ver otra vez qué hay abierto', 'Check open apps again')}</button>`)}
-    ${progressHTML()}
+    ${progressHTML()}${warning}
     <h3 class="paso">1 · ${L('¿Con cuánta fuerza?', 'How strong?')}</h3>
     <div class="intens">${Object.entries(INTENSIDAD).map(([id, [ico, es, en, les, len]]) => `<label class="int-card ${int === id ? 'on' : ''}"><input type="radio" name="intens" data-intens="${id}" ${int === id ? 'checked' : ''}>
       <div class="int-t">${ico} ${L(es, en)}${id === 'equilibrado' ? ` <span class="badge">${L('Recomendado', 'Recommended')}</span>` : ''}</div><ul>${L(les, len).map((x) => `<li>${x}</li>`).join('')}</ul></label>`).join('')}</div>
@@ -85,6 +89,14 @@ function juegoOn(juego) {
   });
 }
 
+function retryGameServices() {
+  return taskC(L('Comprobando servicios','Checking services'), async () => {
+    const r = obj(await rl.run('modojuego', {accion:'restaurar', soloServicios:true}));
+    await loadJuego();
+    if (!r.ok) throw Error(arr(r.pendientes || r.mensaje).join(', '));
+    toast(L('Servicios comprobados.', 'Services checked.'));
+  });
+}
 function juegoOff(emergency = false) {
   return taskC(L('Devolviendo el PC a como estaba', 'Putting your PC back'), async () => {
     const r = obj(await rl.run('modojuego', { accion: 'restaurar', reabrir: !emergency && S.settings.juegoReabrir !== false }));
@@ -97,6 +109,13 @@ function juegoOff(emergency = false) {
     const partidas = (Number(S.settings.juegoPartidas) || 0) + (r.nada ? 0 : 1);
     S.settings = await rl.setSettings({ juegoPartidas: partidas });
     const logro = LOGROS.find(([n]) => n === partidas);
+    if (arr(r.serviciosPendientes).length) {
+      toast(L('Modo Juego desactivado. Revisa los servicios pendientes.', 'Game Mode off. Review pending services.'), 'err');
+      S.info.juegoActivo = false;
+      S.juego = null;
+      await loadJuego();
+      return;
+    }
     toast(logro ? L(`🏆 ¡Logro desbloqueado: ${logro[2]}!`, `🏆 Achievement unlocked: ${logro[3]}!`) : L(`Todo vuelve a estar como antes${r.minutos ? ` (jugaste ${r.minutos} min)` : ''}.`, `Everything is back to normal${r.minutos ? ` (you played ${r.minutos} min)` : ''}.`));
     retroReacciona('feliz', logro ? L('¡Nuevo logro! 🏆', 'New achievement! 🏆') : L('¡Buena partida!', 'Good game!'));
     S.juego = null; S.info.juegoActivo = false;
@@ -123,6 +142,6 @@ if (rl.onJuego) rl.onJuego((ev) => {
   }
   S.info.juegoActivo = !!ev.activo;
   if (ev.activo) { S.juego = { ...(S.juego || { apps: [] }), activo: true, estado: ev.estado }; retroReacciona('gafas', L(`Detecté ${ev.juego}. ¡Modo Juego activo! 😎`, `Detected ${ev.juego}. Game Mode on! 😎`), 5000); }
-  else { S.juego = null; if (ev.partidas) S.settings.juegoPartidas = ev.partidas; toast(L('Cerraste el juego: todo vuelve a estar como antes.', 'Game closed: everything is back to normal.')); }
+  else { S.juego = null; if (ev.partidas) S.settings.juegoPartidas = ev.partidas; toast(arr(ev.serviciosPendientes).length ? L('Modo Juego desactivado. Revisa los servicios pendientes.', 'Game Mode off. Review pending services.') : L('Modo Juego desactivado.', 'Game Mode off.')); }
   render();
 });

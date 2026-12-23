@@ -2915,7 +2915,7 @@ dependencies = [
 
 [[package]]
 name = "retrolimpia-next"
-version = "6.0.3"
+version = "6.0.4"
 dependencies = [
  "base64 0.21.7",
  "minisign-verify",

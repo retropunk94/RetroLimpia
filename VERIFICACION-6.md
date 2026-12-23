@@ -1,4 +1,4 @@
-# RetroLimpia 6.0.3 para Windows
+# RetroLimpia 6.0.4 para Windows
 
 RetroLimpia de Retropunk94. La ventana abre en Revisar mi PC. Pulsa Ctrl + K para encontrar herramientas o Personalizar para cambiar la apariencia. En la barra de título, Retro ofrece consejos y permite repetir el recorrido. La primera visita muestra la presentación y el tour. El recorrido abreviado vuelve al cambiar la versión hasta completarlo o saltarlo.
 
@@ -33,7 +33,15 @@ Una descarga solo se acepta si coincide con la versión estable publicada, la di
 
 El instalador por usuario trabaja sobre la instalación existente. El supervisor conserva una copia del ejecutable anterior, espera a que termine el instalador y comprueba que la interfaz nueva confirma el arranque. Si el instalador falla o el nuevo proceso termina antes de confirmar, intenta restaurar el ejecutable y el número de versión y bloquea el reintento automático de esa versión. La recuperación no revierte todo Windows ni sustituye una copia de seguridad. Si un proceso sigue abierto pero no confirma el arranque en 100 segundos, se evita cerrarlo a la fuerza. La recuperación puede requerir intervención si Windows bloquea los archivos.
 
-En la 6.0.0 y la 6.0.1 hay que confirmar una vez desde Ajustes. El puente de la 4.0.15 x64 conserva su flujo automático y ahora instala la 6.0.3.
+En la 6.0.0 y la 6.0.1 hay que confirmar una vez desde Ajustes. El puente de la 4.0.15 x64 conserva su flujo automático y ahora instala la 6.0.4.
+
+## Pruebas de la 6.0.4
+
+- Modo Juego deja de detener servicios de Windows. En PowerShell 5.1 y 7 se simuló un BITS que falla dos veces y vuelve a responder. Se comprobaron el reintento independiente, la recuperación del plan de energía y la conservación del estado ante fallos de escritura.
+- Windows 10 x64 y x86 en máquinas virtuales. Una sesión antigua de prueba con BITS pendiente dejó de bloquear el modo normal. Se comprobó la instalación sobre la 6.0.3 con estado antiguo y, por separado, la actualización firmada desde la 6.0.3, el reinicio, el estado conservado, la instalación sin conexión y la desinstalación.
+- Windows 11 ARM64 en GitHub Actions. Actualización desde la 6.0.3 con el instalador, comprobación de estado y prueba del actualizador firmado. En las tres arquitecturas pasaron 17 pruebas ordinarias de Rust y 60 comprobaciones de la aplicación.
+- Drivers explica el código 10. La orientación para AMD PSP no sustituye una prueba en el equipo afectado. Sin el nombre de la detección del antivirus no se pudo reproducir el bloqueo comunicado en la 4.0.15.
+- Puente de 4.0.15 a 6.0.4 por 4.0.16 en dos máquinas virtuales x64 con descarga local completa. Se leyeron desde disco 27 y 29 campos de preferencias de los perfiles de prueba. En x86 se rechazó el puente incompatible y se comprobó la instalación directa.
 
 ## Pruebas de la 6.0.3
 

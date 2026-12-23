@@ -26,6 +26,11 @@ for(const str of ['621.40','621.47','Volver a comprobar','Windows Update no ofre
 delete gpu.descargaNvidia;
 assert.match(w.viewDrivers(),/sin confirmar/);
 assert.doesNotMatch(w.viewDrivers(),/621\.47|Tus drivers están bien/);
+S.settings={modoExperto:false};
+w.PNP_CODES={10:['No puede arrancar.','Cannot start.']};
+S.drivers.problemas=[{codigo:10,dispositivo:'AMD PSP Device',id:'sample'}];
+assert.match(w.viewDrivers(),/Código 10/);
+assert.match(w.viewDrivers(),/chipset/);
 w.close();
 console.log('OK progreso, foco, inactividad y versiones NVIDIA');
 
@@ -46,14 +51,14 @@ async function gameRecovery(){
   let result={ok:false,pendientes:['power']},params,settingsWrites=0,toasts=0;
   Object.assign(w,{obj:x=>x||{},arr:x=>x||[],taskC:(_label,fn)=>fn(),toast:()=>toasts++,retroReacciona(){},rl:{
     run:async(_,p)=>{
-      if(p.accion==='listar') return {activo:!result.ok,apps:[],estado:{desde:new Date().toISOString(),intensidad:'equilibrado'}};
+      if(p.accion==='listar') return {activo:!result.ok,apps:[],serviciosPendientes:result.serviciosPendientes,estado:{desde:new Date().toISOString(),intensidad:'equilibrado'}};
       params=p;
       return result;
     },
     setSettings:async patch=>{settingsWrites++;return patch}
   }});
   Object.assign(S,{settings:{juegoReabrir:true},info:{juegoActivo:true}});
-  w.eval(read('04d-juego')+'\nObject.assign(window,{juegoOff,viewJuego})');
+  w.eval(read('04d-juego')+'\nObject.assign(window,{juegoOff,viewJuego,retryGameServices})');
   await w.juegoOff();
   assert.equal(settingsWrites,0);
   assert.equal(toasts,0);
@@ -66,6 +71,16 @@ async function gameRecovery(){
   assert.equal(params.reabrir,false);
   assert.equal(S.info.juegoActivo,false);
   assert.equal(settingsWrites,1);
+  result={ok:true,serviciosPendientes:['bits']};
+  await w.juegoOff();
+  assert.equal(S.info.juegoActivo,false);
+  assert.match(w.viewJuego(),/retryGameServices/);
+  assert.match(w.viewJuego(),/bits/);
+  result={ok:true};
+  await w.retryGameServices();
+  assert.equal(params.soloServicios,true);
+  assert.equal(settingsWrites,2);
+  assert.doesNotMatch(w.viewJuego(),/retryGameServices/);
   console.log('PASS failed restore, no false success, emergency without reopening');
 }
 gameRecovery().catch(e=>{console.error(e);process.exitCode=1});

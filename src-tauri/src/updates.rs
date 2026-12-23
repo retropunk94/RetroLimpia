@@ -190,20 +190,20 @@ pub async fn updates(
 }
 #[test]
 fn release_rules() {
-    assert!(result_for("6.0.4").contains("no se confirmó"));
+    assert!(result_for("6.0.5").contains("no se confirmó"));
     assert!(result_for(env!("CARGO_PKG_VERSION")).contains("confirmada"));
-    let url=format!("https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.4/RetroLimpia-6.0.4-{ARCH}-setup.exe");
+    let url=format!("https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.5/RetroLimpia-6.0.5-{ARCH}-setup.exe");
     let good = url.as_str();
-    assert!(matches_release("v6.0.4", "6.0.4", good));
-    assert!(!matches_release("v5.0.2", "6.0.4", good));
+    assert!(matches_release("v6.0.5", "6.0.5", good));
+    assert!(!matches_release("v5.0.2", "6.0.5", good));
     assert!(!matches_release(
-        "v6.0.4",
-        "6.0.4",
+        "v6.0.5",
+        "6.0.5",
         "https://example.org/app.exe"
     ));
     assert!(!matches_release(
-        "v6.0.4",
-        "6.0.4",
+        "v6.0.5",
+        "6.0.5",
         &url.replace(ARCH, "other")
     ));
     for bad in ["vv5.1.1", "v5.1.1", "5.1.1+build", "5.1.1-beta"] {

@@ -1,11 +1,11 @@
 from pathlib import Path
 import hashlib,json,re
 from datetime import datetime
-base=Path(__file__).resolve().parents[2]/'dist'/'puente-603'
+base=Path(__file__).resolve().parents[2]/'dist'/'puente-604'
 proof=base/'pruebas-github'
 before,after=[json.loads((proof/name).read_text('utf-8-sig')) for name in ('antes.json','despues.json')]
 for feed in (before,after):
-    assert feed['url']=='https://github.com/retropunk94/rl6-update-lab-4015/releases/tag/v6.0.3'
+    assert feed['url']=='https://github.com/retropunk94/rl6-update-lab-4015/releases/tag/v6.0.4'
     assert {a['name'] for a in feed['assets']}=={'latest.yml','RetroLimpia-Instalador-4.0.16.exe'}
     for a in feed['assets']:
         data=(base/'4.0.16'/a['name']).read_bytes()
@@ -17,9 +17,9 @@ for a in after['assets']:
 for variant,n in [('gh',27),('ghes',29)]:
     log=(proof/('bridge6-'+variant+'.log')).read_text('utf8',errors='replace')
     assert 'FAIL' not in log
-    assert 'https://github.com/retropunk94/rl6-update-lab-4015/releases/download/v6.0.3/' in log
+    assert 'https://github.com/retropunk94/rl6-update-lab-4015/releases/download/v6.0.4/' in log
     assert 'Instalando copia comprobada' in log
-    for line in ['GITHUB provider github owner retropunk94 repo rl6-update-lab-4015','PASS GitHub releases.atom v6.0.3','START 4.0.15 no more input','receipt 6.0.3 29 false','bridge=4.0.16.0 installed=6.0.3','PASS original settings, startup, binary, relaunch, rollback copy',f'PASS persisted fixture fields={n}','PASS WebView settings from disk','DONE']:
+    for line in ['GITHUB provider github owner retropunk94 repo rl6-update-lab-4015','PASS GitHub releases.atom v6.0.4','START 4.0.15 no more input','receipt 6.0.4 29 false','bridge=4.0.16.0 installed=6.0.4','PASS original settings, startup, binary, relaunch, rollback copy',f'PASS persisted fixture fields={n}','PASS WebView settings from disk','DONE']:
         assert line in log,(variant,line)
     def event(label):
         return datetime.strptime(re.search(r'^(\d\d:\d\d:\d\d) '+label,log,re.M).group(1),'%H:%M:%S')

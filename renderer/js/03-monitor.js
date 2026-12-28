@@ -222,6 +222,12 @@ async function fixAll() {
             const list = S.startup.elementos.filter((i) => i.activo && classifyStartup(i).rec === 'desactivar');
             for (const it of list) await rl.run('inicio', { accion: 'cambiar', id: it.id, activar: false });
             st.extra = L(`${list.length} desactivados`, `${list.length} disabled`);
+          } else if (st.id === 'segunda') {
+            const ids = svPendientes().map((m) => m.id);
+            const r = obj(await rl.run('segundavida', { accion: 'aplicar', ids, disco: S.segunda?.equipo?.disco }));
+            const ok = arr(r.resultados).filter((x) => x.ok).length;
+            st.extra = L(`${ok} de ${ids.length} ajustes de velocidad aplicados (se deshacen en Segunda vida)`, `${ok} of ${ids.length} speed tweaks applied (undo them in Second life)`);
+            ganar('optimizar', ok); S.segunda = null;
           } else if (st.id === 'wu') {
             const r = await rl.run('actualizaciones', { accion: 'instalarWU', todos: true });
             const ok = r.resultados.filter((x) => x.ok).length;

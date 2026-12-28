@@ -35,7 +35,7 @@ function buildFindings() {
   const add = (o) => f.push({ elegido: o.nivel !== 'opcional' && !!o.accion, ...o });
   // Segunda vida: ajustes de velocidad recomendados para este equipo que aún no están hechos
   const sv = typeof svPendientes === 'function' && S.segunda ? (S.segunda.mejoras || []).filter((m) => m.tipo === 'ajuste' && !m.aplicado && ['importante', 'recomendado'].includes(m.nivel)) : [];
-  if (sv.length) add({ id: 'segunda', nivel: sv.some((m) => m.nivel === 'importante') ? 'importante' : 'recomendado', titulo: L(`Tu PC puede ir más rápido: ${sv.length} ajuste(s) en Segunda vida`, `Your PC can run faster: ${sv.length} tweak(s) in Second life`), detalle: L('Pensados para tu equipo, explicados uno a uno y con vuelta atrás.', 'Picked for your PC, explained one by one and reversible.'), accion: null, ir: 'segunda' });
+  if (sv.length) add({ id: 'segunda', nivel: sv.some((m) => m.nivel === 'importante') ? 'importante' : 'recomendado', titulo: L(`Tu PC puede ir más rápido: ${sv.length} ajuste(s) en Segunda vida`, `Your PC can run faster: ${sv.length} tweak(s) in Second life`), detalle: L('Pensados para tu equipo, explicados uno a uno y con vuelta atrás.', 'Picked for your PC, explained one by one and reversible.'), accion: svPendientes().length ? 'segunda' : null, ir: 'segunda' });
   // Hardware
   for (const a of hardwareAdvice(S.hardware)) add({ id: 'hw' + f.length, nivel: a.nivel, titulo: a.t, detalle: '', accion: null, ir: 'hardware' });
   // Drivers con problemas

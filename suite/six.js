@@ -326,6 +326,14 @@ window.six = (() => {
         "Recuperar una versión anterior depende del proveedor.",
         "Rollback depends on the publisher.",
       ],
+      segunda: [
+        "Reversible • cada ajuste se deshace con su interruptor en Segunda vida.",
+        "Reversible • undo each tweak with its switch in Second life.",
+      ],
+      pnp: [
+        "Reversible • si el dispositivo sigue igual, reinicia el PC y vuelve a probar.",
+        "Reversible • if the device stays the same, restart and try again.",
+      ],
     }[action];
     return `<div class="s-risk">${copy ? L(...copy) : L("Comprueba cómo revertir el cambio antes de continuar.", "Check how to undo before continuing.")}</div>`;
   }

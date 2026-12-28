@@ -202,3 +202,12 @@ body[data-theme="light"] .pf-chip.on, body[data-theme="light"] .nav-item.active 
 /* Modo ligero en el panel rápido: igual que "Reducir movimiento" */
 body.rl-panel.ligero * { animation: none !important; transition: none !important; }
 body.rl-panel.ligero dialog::backdrop { backdrop-filter: none !important; }
+/* Ventanas pequeñas (modo compacto, pantallas de 1366 con zoom) */
+@media (max-width: 760px) {
+  .sv-lento, .sv-lento-head, .sv-promo, .sv-perfil { flex-wrap: wrap; }
+  .sv-datos { grid-template-columns: repeat(2, 1fr) !important; }
+  .pf-perfiles { margin-left: 0; }
+  .sv-anillo { width: 76px; height: 76px; }
+}
+/* Teclado: los interruptores muestran el foco aunque la casilla real esté escondida */
+.switch input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }

@@ -125,6 +125,16 @@ function svPerfil(e) {
     potente: ['💪', L('PC potente', 'Powerful PC'), L('Tiene recursos de sobra. Aquí te propongo pocas cosas: lo demás ya va bien.', 'It has plenty of resources. I only suggest a few things: the rest is already fine.')],
   }[e.perfil] || ['🖥️', L('Tu PC', 'Your PC'), ''];
 }
+// Por qué le puse esa etiqueta, en palabras sencillas
+function svPorQue(e) {
+  const r = [];
+  if (e.ram <= 4.5) r.push(L(`solo ${e.ram} GB de memoria`, `only ${e.ram} GB of memory`));
+  else if (e.ram <= 8.5) r.push(L(`${e.ram} GB de memoria`, `${e.ram} GB of memory`));
+  if (e.disco === 'HDD') r.push(L('disco mecánico (lento)', 'a mechanical drive (slow)'));
+  if (e.nucleos <= 2) r.push(L(`un procesador de ${e.nucleos} núcleos`, `a ${e.nucleos}-core processor`));
+  else if (e.nucleos <= 4 && e.perfil !== 'potente') r.push(L(`${e.nucleos} núcleos`, `${e.nucleos} cores`));
+  return r.length ? L('Lo digo por: ', 'Because it has ') + r.join(', ') + '.' : '';
+}
 const svPendientes = () => (S.segunda?.mejoras || []).filter((m) => m.tipo === 'ajuste' && !m.aplicado && ['importante', 'recomendado'].includes(m.nivel) && (!m.admin || S.info.esAdmin));
 
 function viewSegunda() {
@@ -172,7 +182,7 @@ function viewSegunda() {
     L('¿Tu PC es viejita o va lenta? Te explico qué la frena y la optimizo paso a paso. <b>No borra nada tuyo</b> y cada cambio se puede deshacer.', 'Is your PC old or slow? I explain what slows it down and optimize it step by step. <b>Nothing of yours is deleted</b> and every change can be undone.'),
     pend.length ? `<button class="btn primary" data-sv-act="todo">${L(`Aplicar lo recomendado (${pend.length})`, `Apply recommended (${pend.length})`)}</button>` : `<span class="tag ok">✔ ${L('Lo recomendado ya está hecho', 'Recommended is done')}</span>`)}
     <div class="card sv-resumen">
-      <div class="sv-perfil"><span class="sv-emo">${ico}</span><div><b>${nombre}</b><p class="meta">${frase}</p></div>
+      <div class="sv-perfil"><span class="sv-emo">${ico}</span><div><b>${nombre}</b><p class="meta">${frase}</p>${svPorQue(e) ? `<p class="sv-porque">${svPorQue(e)}</p>` : ''}</div>
         <div class="sv-anillo" style="--p:${pct}"><b data-contar>${pct}%</b><span>${L('optimizado', 'optimized')}</span></div></div>
       <div class="sv-datos">
         ${dato(e.ram + ' GB', L('Memoria RAM', 'RAM'), L(`${e.ramLibre} GB libres ahora`, `${e.ramLibre} GB free now`))}

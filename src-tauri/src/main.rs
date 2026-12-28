@@ -64,7 +64,7 @@ fn finish_test(app: tauri::AppHandle, checks: Vec<bool>) {
     if !self_test() {
         return;
     }
-    let ok = checks.len() == 60 && checks.iter().all(|v| *v);
+    let ok = checks.len() == 63 && checks.iter().all(|v| *v);
     if let Some(dir) = std::env::var_os("LOCALAPPDATA") {
         let base = std::path::PathBuf::from(dir).join("RetroLimpia5");
         if std::fs::create_dir_all(&base).is_ok() {

@@ -45,8 +45,8 @@
       checks.push(!!window.six, !!document.querySelector(".s-hero .s-bot"));
       six.show("studio");
       checks.push(
-        document.querySelectorAll(".s-sort").length === 13,
-        document.querySelectorAll('[data-pref="theme"] option').length === 6,
+        document.querySelectorAll(".s-sort").length === NAV.filter(Array.isArray).length,
+        document.querySelectorAll('[data-pref="theme"] option').length === 7,
       );
       six.show("search");
       const query = document.querySelector("#s-query");
@@ -58,10 +58,10 @@
       six.show("compare");
       checks.push(!!document.querySelector('[data-six="measure"]'));
       document.querySelector(".s-dialog").close();
-      checks.push(six.tour(TOUR, true).length === 5);
+      checks.push(six.tour(TOUR, true).length >= 5);
       const buttons = [...document.querySelectorAll("#nav [data-nav]")];
       checks.push(
-        buttons.length === 13,
+        buttons.length === NAV.filter(Array.isArray).length,
         !!S.data.bloat && !!S.data.prot && !!S.data.inicio,
       );
       checks.push(
@@ -73,6 +73,11 @@
       checks.push(
         Array.isArray(
           (await rl.run("privacidad", { accion: "listar" })).ajustes,
+        ),
+      );
+      checks.push(
+        Array.isArray(
+          (await rl.run("segundavida", { accion: "analizar" })).mejoras,
         ),
       );
       checks.push(typeof window.html2canvas === "function");

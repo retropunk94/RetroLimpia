@@ -33,6 +33,9 @@ function hardwareAdvice(hw) {
 function buildFindings() {
   const f = [];
   const add = (o) => f.push({ elegido: o.nivel !== 'opcional' && !!o.accion, ...o });
+  // Segunda vida: ajustes de velocidad recomendados para este equipo que aún no están hechos
+  const sv = typeof svPendientes === 'function' && S.segunda ? (S.segunda.mejoras || []).filter((m) => m.tipo === 'ajuste' && !m.aplicado && ['importante', 'recomendado'].includes(m.nivel)) : [];
+  if (sv.length) add({ id: 'segunda', nivel: sv.some((m) => m.nivel === 'importante') ? 'importante' : 'recomendado', titulo: L(`Tu PC puede ir más rápido: ${sv.length} ajuste(s) en Segunda vida`, `Your PC can run faster: ${sv.length} tweak(s) in Second life`), detalle: L('Pensados para tu equipo, explicados uno a uno y con vuelta atrás.', 'Picked for your PC, explained one by one and reversible.'), accion: null, ir: 'segunda' });
   // Hardware
   for (const a of hardwareAdvice(S.hardware)) add({ id: 'hw' + f.length, nivel: a.nivel, titulo: a.t, detalle: '', accion: null, ir: 'hardware' });
   // Drivers con problemas
@@ -95,7 +98,8 @@ const SCAN_STEPS = [
   ['programas', 'programas', 17, 'Buscando programas y bloatware', 'Looking for programs and bloatware', loadPrograms],
   ['limpieza', 'limpieza', 25, 'Midiendo archivos basura', 'Measuring junk files', loadJunk],
   ['inicio', 'inicio', 5, 'Revisando lo que arranca con Windows', 'Checking startup programs', loadStartup],
-  ['updates', 'actualizaciones', 35, 'Buscando actualizaciones oficiales', 'Looking for official updates', loadUpdates]
+  ['updates', 'actualizaciones', 35, 'Buscando actualizaciones oficiales', 'Looking for official updates', loadUpdates],
+  ['velocidad', 'segundavida', 3, 'Buscando qué frena tu PC', 'Finding what slows your PC down', () => loadSegunda()]
 ];
 function scanPct() {
   let done = 0, total = 0;

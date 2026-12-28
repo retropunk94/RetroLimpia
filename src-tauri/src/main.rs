@@ -114,6 +114,16 @@ fn main() {
  if let Some(w)=app.get_webview_window("main"){let _=w.unminimize();let _=w.show();let _=w.set_focus();}
  }))
         .on_window_event(|win, e| {
+            // Minimizar: a dormir (casi sin procesador ni memoria). Restaurar: despierta.
+            if let tauri::WindowEvent::Resized(_) = e {
+                if let Some(view) = win.get_webview_window("main") {
+                    let minimizada = win.is_minimized().unwrap_or(false);
+                    static DORMIDA: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+                    if DORMIDA.swap(minimizada, std::sync::atomic::Ordering::SeqCst) != minimizada {
+                        desktop::reposo(&view, minimizada);
+                    }
+                }
+            }
             if let tauri::WindowEvent::CloseRequested { api, .. } = e {
                 // Con una operación a medias no se cierra; con el inicio con Windows activado, la X
                 // esconde en la bandeja para que el mantenimiento siga. "Salir" del menú cierra del todo.

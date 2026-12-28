@@ -102,10 +102,13 @@ window.six = (() => {
   function intro() {
     $("#modal").innerHTML =
       `<div class="modal s-intro" role="dialog" aria-modal="true"><div class="s-stage">${portrait()}</div>
- <div class="s-kicker">RETROLIMPIA &nbsp; / &nbsp; 06</div><h2>${L("Reconstruida desde cero. Mucho más potente.", "Rebuilt from scratch. More powerful than ever.")}</h2>
- <p>${L("Soy Retro. Te guiaré por el nuevo escritorio. Puedes analizar, comparar y revisar mis consejos antes de decidir qué cambiar.", "I’m Retro. Explore your new dashboard, compare results and check my tips before making changes.")}</p>
+ <div class="s-kicker">RETROLIMPIA &nbsp; / &nbsp; ${quien() === "nuevo" ? L("BIENVENIDA", "WELCOME") : "06"}</div>${quien() === "nuevo"
+   ? `<h2>${L("¡Hola! Soy Retro.", "Hi! I’m Retro.")}</h2>
+ <p>${L("Te ayudo a que tu PC vaya más rápido y más limpia, aunque no sepas nada de informática. Te explico cada cosa antes de tocarla y <b>casi todo se puede deshacer</b>.", "I help your PC run faster and cleaner, even if you know nothing about computers. I explain everything before touching it and <b>almost everything can be undone</b>.")}</p>`
+   : `<h2>${L("Reconstruida desde cero. Mucho más potente.", "Rebuilt from scratch. More powerful than ever.")}</h2>
+ <p>${L("Soy Retro. Te guiaré por el nuevo escritorio. Puedes analizar, comparar y revisar mis consejos antes de decidir qué cambiar.", "I’m Retro. Explore your new dashboard, compare results and check my tips before making changes.")}</p>`}
  <p class="s-muted">${L("La aplicación no tiene firma de editor de Windows. Verifica su origen. Algunas acciones necesitan permisos de administrador y no todas pueden deshacerse.", "This app has no Windows publisher signature. Check its source. Some actions need administrator access and cannot be undone.")}</p>
- <div class="foot"><button class="btn primary" data-act="trustOk">${L("Conocer la versión 6", "Explore version 6")} →</button><button class="btn ghost" data-open="https://github.com/retropunk94/RetroLimpia">GitHub</button></div></div>`;
+ <div class="foot"><button class="btn primary" data-act="trustOk">${quien() === "nuevo" ? L("Empezar", "Get started") : L("Conocer la versión 6", "Explore version 6")} →</button><button class="btn ghost" data-open="https://github.com/retropunk94/RetroLimpia">GitHub</button></div></div>`;
     $("#modal").classList.remove("hidden");
     $("#modal [data-act]").focus();
   }
@@ -205,6 +208,11 @@ window.six = (() => {
       "Comprueba el riesgo y la recuperación antes de aplicar nada. Pulsa mi cara para consultar consejos o repetir este recorrido.",
       "Review risks and recovery before acting. Click my face for advice or to restart the tour.",
     ];
+    // Quien nunca usó RetroLimpia no necesita saber que "se reconstruyó": le damos la bienvenida
+    if (quien() === "nuevo")
+      list[0] = [null, "", "Bienvenido a RetroLimpia", "Welcome to RetroLimpia",
+        "En un minuto te enseño qué hace cada parte. <b>No necesitas saber de informática</b>: te explico todo y nada cambia sin que lo confirmes.<br><br><b>Empieza por \"Revisar mi PC\"</b>: mira tu PC sin tocar nada y te dice qué mejorar.",
+        "In one minute I show you what each part does. <b>You do not need to know about computers</b>: I explain everything and nothing changes without your OK.<br><br><b>Start with \"Check my PC\"</b>: it looks at your PC without changing anything and tells you what to improve."];
     return [
       ...list,
       ...(mini

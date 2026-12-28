@@ -86,8 +86,12 @@ const click = (k) => $('[data-six="' + k + '"]').click();
   assert.equal(s.validate({ theme: "oled", accent: "#123456" }).accent, "#123456");
   assert.equal(s.validate({ theme: "nova", accent: "#9e8aff", design: 2 }).theme, "nova");
   assert.ok(s.needsTour());
+  // Nuevo usuario: bienvenida. Viene de la 4 (ya vio el tour, sin versión 6): "se reconstruyó desde cero"
+  assert.match(s.tour([],true)[0][2], /Bienvenido/);
+  w.S.settings.tourVisto = true;
   assert.match(s.tour([],true)[0][2], /desde cero/);
   assert.match(s.tour([],true)[0][4], /mucho más potente/);
+  w.S.settings.tourVisto = false;
   w.S.settings.tourVersion = "6.0.0";
   assert.ok(!s.needsTour());
   w.S.settings.tourVisto = true;

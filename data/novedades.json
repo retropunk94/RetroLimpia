@@ -4,6 +4,15 @@
     {
       "version": "6.0.5",
       "es": [
+        "Nueva sección Segunda vida: para PCs viejitos o que van lentos. Mira qué tiene tu PC (memoria, tipo de disco, procesador) y te explica qué lo frena. Luego aplica mejoras seguras, una a una y con vuelta atrás: animaciones, transparencias, apps en segundo plano, widgets, energía, disco y más. Lo que recomienda depende de tu equipo.",
+        "Botón \"Mi PC va lento AHORA\": mide durante unos segundos qué está gastando tu PC y te dice el culpable en palabras sencillas (por ejemplo, si es Windows Update o el antivirus revisando). Nunca te ofrece cerrar algo de Windows ni tu programa de directos.",
+        "Desinstalar ahora borra también los rastros escondidos que dejan los programas: lo que arrancaba solo, tareas programadas, asociaciones de archivos, servicios y reglas del firewall. Todo pasa por la cuarentena por si quieres devolverlo.",
+        "\"Acabo de formatear\" tiene perfiles: Lo básico, Gamer, Creador de contenido, Estudiante, Oficina y Programador. Marca de golpe programas buenos y gratuitos, sin basura.",
+        "Diseño nuevo \"Grafito neón\": más limpio, más fácil de leer y con transiciones suaves. Si te gusta otro tema, lo eliges en Personalizar.",
+        "El cursor ahora es Retro: reacciona a tus clics y deja una estela de propulsor. Se puede apagar en Personalizar y se apaga solo en el Modo ligero.",
+        "El tour se adapta a ti: si eres nuevo te enseña todo, y si te actualizaste solo te muestra lo nuevo.",
+        "Muchos cambios tienen ahora un botón \"Deshacer\" en el aviso que aparece justo después.",
+        "El panel rápido ya se ve en inglés si eliges ese idioma.",
         "Modo Juego ya no se queda atascado: si al restaurar salía \"Restauración incompleta: archivo de estado\", era porque Windows no dejaba borrar un archivo guardado con permisos de administrador. Ahora RetroLimpia guarda sus datos en tu carpeta de usuario y termina la restauración aunque quede ese archivo antiguo. Gracias a quienes lo reportaron.",
         "Retro ahora hace las tareas contigo: mete los programas en la trituradora al desinstalar, busca basura con la lupa, barre al limpiar, aprieta tornillos en Drivers y celebra cuando todo sale bien. Se queda quieto con el Modo ligero o si reduces las animaciones.",
         "Nuevo recuadro \"Explícamelo fácil\" en cada sección: qué es, para qué sirve, cómo usarlo paso a paso, si es seguro y qué significan las palabras raras. Pensado para quien no sabe de informática.",
@@ -15,6 +24,15 @@
         "Se borran solas las copias de recuperación de versiones anteriores (16 MB cada una) y otros restos de actualizaciones."
       ],
       "en": [
+        "New Second life section: for old or slow PCs. It looks at what your PC has (memory, drive type, processor) and explains what slows it down. Then it applies safe tweaks one by one, all reversible: animations, transparency, background apps, widgets, power, disk and more. What it suggests depends on your PC.",
+        "\"My PC is slow RIGHT NOW\" button: it measures for a few seconds what your PC is busy with and names the culprit in plain words (for example Windows Update or the antivirus scanning). It never offers to close Windows parts or your streaming app.",
+        "Uninstalling now also removes the hidden traces programs leave behind: startup entries, scheduled tasks, file associations, services and firewall rules. Everything goes through quarantine in case you want it back.",
+        "\"Fresh install\" now has profiles: Basics, Gamer, Content creator, Student, Office and Developer. It ticks good free programs at once, no junk.",
+        "New \"Graphite neon\" design: cleaner, easier to read, with smooth transitions. Prefer another theme? Pick it in Customize.",
+        "The cursor is now Retro: it reacts to your clicks and leaves a jet trail. Turn it off in Customize; it turns off by itself in Lightweight mode.",
+        "The tour adapts to you: new users see everything, and after an update you only see what is new.",
+        "Many changes now have an \"Undo\" button in the notice that appears right after.",
+        "The quick panel now shows in English if you choose that language.",
         "Game Mode no longer gets stuck: if restoring showed \"Incomplete restore: state file\", it was because Windows would not let it delete a file saved with administrator rights. RetroLimpia now keeps its data in your user folder and finishes the restore even if that old file stays. Thanks to everyone who reported it.",
         "Retro now does the jobs with you: it feeds programs to the shredder when uninstalling, searches for junk with a magnifier, sweeps when cleaning, tightens screws in Drivers and celebrates when everything goes well. It stays still in Light mode or if you reduce animations.",
         "New \"Explain it simply\" box in every section: what it is, what it is for, how to use it step by step, whether it is safe and what the odd words mean. Made for people who are not into computers.",

@@ -748,9 +748,8 @@ window.six = (() => {
       d = document.body;
     d.dataset.theme = p.theme;
     d.dataset.glass = String(p.glass && !modoLigero());   // el desenfoque es caro en gráficas viejas
-    d.dataset.motion = String(
-      p.motion && modoMascota() !== "tranquila" && !modoLigero(),
-    );
+    // PCs modestos: movimiento "suave" (transiciones cortas y baratas, sin bucles ni desenfoques)
+    d.dataset.motion = !p.motion || modoMascota() === "tranquila" ? "false" : modoLigero() ? "suave" : "true";
     d.dataset.level = p.level;
     d.style.setProperty("--accent", p.accent);
     window.rlCursor?.set(p.cursor && modoMascota() !== "off");

@@ -323,6 +323,7 @@ fn desktop(app: AppHandle, op: &str, arg: Value) -> R {
         "start" => auto(arg == true),
         "report" => Ok(json!(crate::vida::report_text())),
         "autostartOn" => Ok(json!(autostart_on())),
+        "memoria" => memoria(&app, arg == true),
         "admin" => relaunch_admin(&app),
         "legacy" => Ok(legacy_status()),
         "legacyRemove" => legacy_remove(),
@@ -461,6 +462,28 @@ fn desktop(app: AppHandle, op: &str, arg: Value) -> R {
     }
 }
 #[tauri::command]
+// Minimizado o en la bandeja: WebView2 suelta casi toda su memoria; al volver la recupera sola
+fn memoria(app: &AppHandle, baja: bool) -> R {
+    let Some(w) = app.get_webview_window("main") else { return Ok(json!(false)) };
+    w.with_webview(move |v| unsafe {
+        use webview2_com::Microsoft::Web::WebView2::Win32::{
+            ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
+            COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
+        };
+        use windows_core::Interface;
+        if let Ok(core) = v.controller().CoreWebView2() {
+            if let Ok(c) = core.cast::<ICoreWebView2_19>() {
+                let _ = c.SetMemoryUsageTargetLevel(if baja {
+                    COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
+                } else {
+                    COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
+                });
+            }
+        }
+    })
+    .map_err(err)?;
+    Ok(json!(true))
+}
 pub async fn desk(app: AppHandle, op: String, arg: Value) -> R {
     tauri::async_runtime::spawn_blocking(move || desktop(app, &op, arg))
         .await

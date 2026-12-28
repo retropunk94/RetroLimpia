@@ -493,7 +493,8 @@ body.dormido *, body.dormido *::before, body.dormido *::after { animation-play-s
 @media (prefers-reduced-motion: reduce) { .retro * { animation: none !important; } }
 
 /* ---------- Modo bajos recursos: sin animaciones, sin desenfoques, sombras mínimas ---------- */
-body.ligero *, body.ligero *::before, body.ligero *::after { animation: none !important; transition: none !important; backdrop-filter: none !important; }
+/* Modo ligero: el movimiento sigue, pero corto y una sola vez (lo barato); fuera bucles y desenfoques */
+body.ligero *, body.ligero *::before, body.ligero *::after { animation-iteration-count: 1 !important; animation-duration: .18s !important; animation-delay: 0s !important; transition-duration: .12s !important; backdrop-filter: none !important; }
 body.ligero .modal, body.ligero .toast, body.ligero .rt-globo, body.ligero .monitor { box-shadow: none !important; }
 body.ligero .rt-cara { filter: none; }
 body.ligero .pbar.indet i { width: 100% !important; opacity: .45; }

@@ -320,7 +320,7 @@ async function tick() {
   } catch (e) {
     note(String(e));
   } finally {
-    setTimeout(tick, 1500);
+    setTimeout(tick, document.hidden && !session ? 6000 : 1500);   // escondido: casi en reposo
   }
 }
 $("#settings").innerHTML =

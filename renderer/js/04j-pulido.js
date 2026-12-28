@@ -7,11 +7,12 @@
 // Si el movimiento está apagado (Modo ligero, Reducir movimiento, Windows), no anima nada.
 (function () {
   const mm = (q) => typeof matchMedia === 'function' && matchMedia(q).matches;
-  const quieto = () =>
+  // sinMovimiento: el usuario lo apagó. quieto: además, PC modesto (Modo ligero) → nada de lo que cuesta
+  const sinMovimiento = () =>
     document.body.classList.contains('still') ||
-    document.body.classList.contains('ligero') ||
     document.body.dataset.motion === 'false' ||
     mm('(prefers-reduced-motion: reduce)');
+  const quieto = () => sinMovimiento() || document.body.classList.contains('ligero');
 
   // ---------- Tema del panel rápido (usa el mismo que elegiste en Personalizar) ----------
   const panel = !!document.querySelector('aside nav') && !document.getElementById('main');
@@ -66,7 +67,7 @@
 
   // ---------- Entrada de sección ----------
   function entrar(el) {
-    if (!el || quieto()) return;
+    if (!el || sinMovimiento()) return;
     el.classList.remove('rl-entra');
     void el.offsetWidth;
     el.classList.add('rl-entra');
@@ -81,6 +82,29 @@
       if (t) i.setAttribute('aria-label', t);
     });
   }
+  // Marca del menú lateral que se desliza hasta la opción elegida (el menú se rehace en cada render)
+  let marcaTop = null;
+  function marcaMenu() {
+    const nav = document.getElementById('nav');
+    const act = nav?.querySelector('.nav-item.active');
+    if (!nav || !act) return;
+    let m = nav.querySelector('.rl-marca');
+    if (!m) { m = document.createElement('i'); m.className = 'rl-marca'; m.setAttribute('aria-hidden', 'true'); nav.prepend(m); }
+    const top = act.offsetTop, alto = act.offsetHeight;
+    if (marcaTop == null || sinMovimiento()) { m.style.transition = 'none'; m.style.transform = `translateY(${top}px)`; m.style.height = alto + 'px'; marcaTop = top; return; }
+    m.style.transition = 'none'; m.style.transform = `translateY(${marcaTop}px)`; m.style.height = alto + 'px';
+    void m.offsetWidth;
+    m.style.transition = ''; m.style.transform = `translateY(${top}px)`;
+    marcaTop = top;
+  }
+  function vigilarMenu() {
+    const nav = document.getElementById('nav');
+    if (!nav) return;
+    new MutationObserver((c) => { if (c.some((x) => [...x.addedNodes].some((n) => n.classList?.contains('nav-item')))) marcaMenu(); }).observe(nav, { childList: true });
+    marcaMenu();
+  }
+  // Dirección de la transición: bajar en el menú desliza hacia arriba, subir desliza hacia abajo
+  const ordenVista = (v) => { const ids = [...document.querySelectorAll('#nav [data-nav]')].map((b) => b.dataset.nav); return ids.indexOf(v); };
   // Suite: render() reemplaza #main entero. Solo animamos cuando cambia de sección,
   // no en cada refresco de progreso (eso haría parpadear la pantalla).
   let vistaAnterior = null;
@@ -90,7 +114,11 @@
     new MutationObserver(() => {
       const vista = window.S?.view;
       const v = main.querySelector('.view');
-      if (vista !== vistaAnterior) { vistaAnterior = vista; entrar(v); }
+      if (vista !== vistaAnterior) {
+        const d = vistaAnterior == null ? 1 : Math.sign(ordenVista(vista) - ordenVista(vistaAnterior)) || 1;
+        document.body.style.setProperty('--rl-dir', String(d));
+        vistaAnterior = vista; entrar(v);
+      }
       contarTodo(main);
       etiquetar(main);
     }).observe(main, { childList: true });
@@ -140,7 +168,15 @@
     return t;
   };
 
-  function iniciar() { temaPanel(); vigilarSuite(); vigilarPanel(); contarTodo(document); }
+  function iniciar() { temaPanel(); vigilarSuite(); vigilarMenu(); vigilarPanel(); contarTodo(document); }
+  // Al encender o apagar un interruptor, su fila brilla un instante (confirma que se notó el clic)
+  document.addEventListener('change', (e) => {
+    if (sinMovimiento() || !e.target.closest?.('.switch, .pf-chip, label.prog')) return;
+    const fila = e.target.closest('.row, .setting, label.prog');
+    if (!fila) return;
+    fila.classList.remove('rl-destello'); void fila.offsetWidth; fila.classList.add('rl-destello');
+    setTimeout(() => fila.classList.remove('rl-destello'), 700);
+  }, true);
   window.rlPulido = { temaPanel, contar, entrar };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
   else iniciar();

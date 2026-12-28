@@ -217,3 +217,47 @@ body.ligero dialog::backdrop, body[data-motion="false"] dialog::backdrop { backd
 .q-items ul, .sv-hechos { margin: 6px 0 10px; padding-left: 18px; }
 .q-items code { word-break: break-all; font-size: 12px; }
 .sv-hechos li { margin: 3px 0; }
+
+/* =================== Más vida: transiciones =================== */
+/* Cambio de sección: se desliza según subas o bajes en el menú */
+body:not([data-motion="false"]) .view.rl-entra { animation: rl-desliza .38s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes rl-desliza { from { opacity: 0; transform: translateY(calc(var(--rl-dir, 1) * 18px)) scale(.995); } to { opacity: 1; transform: none; } }
+/* Filas de las listas: aparecen una detrás de otra */
+body:not([data-motion="false"]) .view.rl-entra :is(.list, .card.list) > :is(.row, label) { animation: rl-entra .36s cubic-bezier(.2, .8, .2, 1) both; }
+body:not([data-motion="false"]) .view.rl-entra :is(.list, .card.list) > :nth-child(2) { animation-delay: .03s; }
+body:not([data-motion="false"]) .view.rl-entra :is(.list, .card.list) > :nth-child(3) { animation-delay: .06s; }
+body:not([data-motion="false"]) .view.rl-entra :is(.list, .card.list) > :nth-child(4) { animation-delay: .09s; }
+body:not([data-motion="false"]) .view.rl-entra :is(.list, .card.list) > :nth-child(5) { animation-delay: .12s; }
+body:not([data-motion="false"]) .view.rl-entra :is(.list, .card.list) > :nth-child(6) { animation-delay: .15s; }
+body:not([data-motion="false"]) .view.rl-entra :is(.list, .card.list) > :nth-child(n+7) { animation-delay: .18s; }
+/* Marca del menú lateral */
+#nav { position: relative; }
+.rl-marca { position: absolute; left: 6px; right: 6px; top: 0; border-radius: 10px; background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: inset 3px 0 0 var(--accent); pointer-events: none; z-index: 0; transition: transform .32s cubic-bezier(.3, 1.3, .4, 1), height .2s; }
+#nav .nav-item { position: relative; z-index: 1; }
+body:not([data-motion="false"]) #nav .nav-item.active { background: transparent; }
+body:not([data-motion="false"]) #nav .nav-item.active::before { opacity: 0; }
+body[data-motion="false"] .rl-marca { display: none; }
+/* Interruptores con rebote y fila que brilla al cambiar */
+body:not([data-motion="false"]) .switch span::after { transition: transform .28s cubic-bezier(.3, 1.6, .5, 1), width .15s; }
+body:not([data-motion="false"]) .switch input:active + span::after { width: 22px; }
+.rl-destello { animation: rl-destello .7s ease-out; }
+@keyframes rl-destello { 0% { box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--accent) 14%, transparent); } 100% { box-shadow: inset 0 0 0 999px transparent; } }
+/* Perfiles: rebotan al marcarlos */
+body:not([data-motion="false"]) .pf-chip.on { animation: rl-pop .3s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes rl-pop { 0% { transform: scale(.92); } 100% { transform: scale(1); } }
+/* Guías: se despliegan suavemente */
+:root { interpolate-size: allow-keywords; }
+details.guia::details-content { block-size: 0; overflow: hidden; transition: block-size .32s cubic-bezier(.2, .8, .2, 1), content-visibility .32s allow-discrete; }
+details.guia[open]::details-content { block-size: auto; }
+body[data-motion="false"] details.guia::details-content { transition: none; }
+/* Pestañas y casillas del panel rápido */
+body.rl-panel:not(.still):not(.ligero) main > section:not([hidden]) { animation: rl-entra .3s cubic-bezier(.2, .8, .2, 1); }
+
+/* =================== Movimiento "suave" (Modo ligero, PCs modestos) ===================
+   Se quedan las transiciones cortas (opacidad y desplazamiento, que la gráfica hace casi gratis).
+   Fuera lo que se repite sin parar o cuesta dibujar: brillos, desenfoques, sombras grandes. */
+body[data-motion="suave"] .pbar i::after,
+body[data-motion="suave"] .rl-fantasma::after { animation: none !important; content: none; }
+body[data-motion="suave"] :is(.card, .finding, .btn):hover { box-shadow: none !important; }
+body[data-motion="suave"] .view.rl-entra :is(.list, .card.list) > * { animation: none !important; }
+body[data-motion="suave"] .btn.primary { box-shadow: none; }

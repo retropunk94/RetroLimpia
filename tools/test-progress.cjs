@@ -42,7 +42,7 @@ S.junk={categorias:[{id:'shaders',tamano:123},{id:'temp_usuario',tamano:456},{id
 S.cleanReport={liberado:80,categorias:[{id:'shaders',liberado:80,motivos:{busy:1,readonly:2}},{id:'papelera',liberado:0,motivos:{other:1}}]};
 assert.deepEqual([...w.cleanPending()],['shaders']);
 assert.match(w.cleanSummary(),/En uso × 1 · Solo lectura × 2/);
-assert.match(w.cleanSummary(),/Cierra los juegos/);
+assert.match(w.cleanSummary(),/se suelta al reiniciar/);
 S.junk.categorias[0].tamano=0;
 assert.doesNotMatch(w.cleanSummary(),/retryCleanup/);
 console.log('PASS cleanup summary and retry scope');

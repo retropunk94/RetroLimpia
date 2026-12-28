@@ -16,6 +16,9 @@ sysinfo="0.37"
 ureq= {version="3",features= ["json"] }
 semver="1"
 tauri-plugin-single-instance = "2"
+# Las mismas versiones que ya usa Tauri: sirven para pedir a WebView2 que suelte memoria al minimizar
+webview2-com = "=0.39.1"
+windows-core = "=0.62.2"
 [profile.dev]
 debug=0
 incremental=false

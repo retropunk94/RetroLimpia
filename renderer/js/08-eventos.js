@@ -14,6 +14,8 @@ function render() {
   if (typeof guiaHTML === 'function') html = html.includes('<!--guia-->') ? html.replace('<!--guia-->', guiaHTML(S.view)) : html.replace('</h1>', '</h1>' + guiaHTML(S.view));
   if (S.busy && !html.includes('data-task-progress')) html = progressHTML() + html;
   $('#main').innerHTML = html;
+  // En el inicio de la 6 el título está dentro de la portada: la guía va debajo de la portada, no dentro
+  { const g = $('#main .s-hero .guia'); if (g) g.closest('.s-hero').after(g); }
   aplicarModoLigero(); renderRetro(); window.six?.paint();
   if (focusId) { const el = document.getElementById(focusId); if (el) { el.focus(); el.setSelectionRange(caret, caret); } }
 }

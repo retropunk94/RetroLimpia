@@ -147,7 +147,15 @@ const GUIA = {
 function guiaHTML(view) {
   const g = GUIA[view];
   if (!g || S.settings.guiaOculta) return '';
-  const abierta = (S.guiaAbierta ??= JSON.parse(localStorage.rlGuia || '{}'))[view] ?? !S.settings.modoExperto;
+  // La primera vez que entras a una sección la guía sale abierta; después, plegada (salvo que la abras tú)
+  const est = (S.guiaAbierta ??= JSON.parse(localStorage.rlGuia || '{}'));
+  S.guiaPrimera = S.guiaPrimera || {};
+  if (est[view] === undefined) {
+    S.guiaPrimera[view] = !S.settings.modoExperto;   // abierta durante esta visita
+    S.guiaAbierta = { ...est, [view]: false };
+    try { localStorage.rlGuia = JSON.stringify(S.guiaAbierta); } catch {}
+  }
+  const abierta = S.guiaPrimera[view] ?? S.guiaAbierta[view];
   const li = (pares) => pares.map(([es, en]) => `<li>${esc(L(es, en))}</li>`).join('');
   const pal = (g.palabras || []).map(([es, en, des, den]) => `<dt>${esc(L(es, en))}</dt><dd>${esc(L(des, den))}</dd>`).join('');
   return `<details class="guia" data-guia="${esc(view)}" ${abierta ? 'open' : ''}>
@@ -165,6 +173,7 @@ function guiaHTML(view) {
 document.addEventListener('toggle', (e) => {
   const d = e.target;
   if (!(d instanceof HTMLElement) || !d.matches('details[data-guia]')) return;
+  if (S.guiaPrimera) delete S.guiaPrimera[d.dataset.guia];
   S.guiaAbierta = { ...(S.guiaAbierta || {}), [d.dataset.guia]: d.open };
   try { localStorage.rlGuia = JSON.stringify(S.guiaAbierta); } catch {}
 }, true);

@@ -234,8 +234,12 @@ document.addEventListener('click', async (e) => {
     case 'loadUpdates': return task(L('Buscando actualizaciones', 'Searching updates'), loadUpdates);
     case 'startupRec':
       return taskC(L('Aplicando', 'Applying'), async () => {
-        for (const it of S.startup.elementos.filter((i) => i.activo && classifyStartup(i).rec === 'desactivar')) await rl.run('inicio', { accion: 'cambiar', id: it.id, activar: false });
-        await loadStartup(); toast(L('Listo. El próximo arranque será más rápido.', 'Done. Next startup will be faster.'));
+        const apagados = [];
+        for (const it of S.startup.elementos.filter((i) => i.activo && classifyStartup(i).rec === 'desactivar')) { await rl.run('inicio', { accion: 'cambiar', id: it.id, activar: false }); apagados.push(it.id); }
+        await loadStartup();
+        const msg = L(`Listo: ${apagados.length} programa(s) ya no arrancan solos. El próximo arranque será más rápido.`, `Done: ${apagados.length} program(s) no longer start by themselves. Next startup will be faster.`);
+        if (apagados.length && window.rlDeshacer) rlDeshacer(msg, () => taskC(L('Volviendo a como estaba', 'Going back'), async () => { for (const id of apagados) await rl.run('inicio', { accion: 'cambiar', id, activar: true }); await loadStartup(); }), 10);
+        else toast(msg);
       });
     case 'updateAll':
       let pendientesWU = 0;
@@ -323,7 +327,11 @@ document.addEventListener('change', async (e) => {
   if (t.dataset.res) { const [g, r] = t.dataset.res.split(':').map(Number); S.pendingResidues[g].restos[r].elegido = t.checked; return; }
   if (t.dataset.startup) {
     const id = t.dataset.startup, on = t.checked;
-    return taskC(on ? L('Activando', 'Enabling') : L('Desactivando', 'Disabling'), async () => { await rl.run('inicio', { accion: 'cambiar', id, activar: on }); await loadStartup(); refreshAfter('programas'); });
+    return taskC(on ? L('Activando', 'Enabling') : L('Desactivando', 'Disabling'), async () => {
+      await rl.run('inicio', { accion: 'cambiar', id, activar: on }); await loadStartup(); refreshAfter('programas');
+      const nombre = (S.startup?.elementos || []).find((i) => i.id === id)?.nombre || '';
+      if (!on && window.rlDeshacer) rlDeshacer(L(`${nombre} ya no arrancará con Windows.`, `${nombre} will no longer start with Windows.`), () => taskC(L('Activando', 'Enabling'), async () => { await rl.run('inicio', { accion: 'cambiar', id, activar: true }); await loadStartup(); }), 8);
+    });
   }
   if (t.dataset.autostart !== undefined) {
     const r = await rl.autostart(t.checked, S.settings.frecuenciaDias); S.settings = r.settings;

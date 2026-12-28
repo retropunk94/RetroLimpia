@@ -683,12 +683,13 @@ body[data-theme="minimal"] .s-hero {
 body[data-theme="minimal"] :is(.s-orbit, .s-hero::before, .s-hero::after) {
   display: none;
 }
+/* Igual que en el panel: unas vueltas al entrar y quieto después (el SVG se redibuja en cada fotograma) */
 body[data-motion="true"]:not(.dormido) .s-stage .s-hover {
-  animation: s-float 5s ease-in-out infinite;
+  animation: s-float 5s ease-in-out 3;
   transform-origin: center;
 }
 body[data-motion="true"]:not(.dormido) .s-eyes {
-  animation: s-blink 7s ease-in-out infinite;
+  animation: s-blink 7s ease-in-out 4;
   transform-origin: 120px 92px;
 }
 body[data-motion="true"] .s-stage:hover .s-wave,
@@ -881,3 +882,5 @@ body.rl-capturing *, body.rl-capturing *::before, body.rl-capturing *::after {tr
 .progress-card .msg span:first-child { white-space:normal; overflow-wrap:anywhere; }
 .progress-card .meta:not(:empty) { margin-top:8px; font-variant-numeric:tabular-nums; }
 .progress-card .msg { flex-wrap:wrap; }
+
+body[data-motion="true"]:not(.dormido) .s-stage:hover :is(.s-hover, .s-eyes) { animation-iteration-count: infinite; }

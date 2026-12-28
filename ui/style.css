@@ -207,8 +207,13 @@ article + article {
   color: #092824;
   transform: translateY(-1px);
 }
+/* Flota unas veces al abrir y luego descansa: animar un dibujo SVG obliga a redibujarlo entero
+   en cada fotograma (cuesta procesador incluso en PCs potentes). Al pasar el ratón vuelve a flotar. */
 #bot {
-  animation: float 4s ease-in-out infinite;
+  animation: float 4s ease-in-out 3;
+}
+.hero:hover #bot {
+  animation-iteration-count: infinite;
 }
 @keyframes float {
   50% {

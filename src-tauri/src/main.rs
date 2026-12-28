@@ -98,6 +98,12 @@ fn main() {
             w.height = 390.;
         }
     }
+    // Para medir el consumo del panel rápido en pruebas: abrir directamente en él
+    if std::env::args().any(|a| a == "--panel") {
+        for w in &mut context.config_mut().app.windows {
+            w.url = tauri::WebviewUrl::App("index.html".into());
+        }
+    }
     if std::env::args().any(|a| a == "--graficos-basicos") {
         for w in &mut context.config_mut().app.windows {
             w.additional_browser_args = Some("--disable-gpu --disable-gpu-compositing".to_owned())

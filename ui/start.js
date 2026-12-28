@@ -2,6 +2,10 @@ $("#advanced").onclick = () => {
   if (busy || session) return note("Termina primero la operación o la sesión.");
   location.assign("suite/index.html");
 };
+$("#goSegunda").onclick = () => {
+  if (busy || session) return note("Termina primero la operación o la sesión.");
+  location.assign("suite/index.html#segunda");
+};
 go(0);
 historyView();
 cards();

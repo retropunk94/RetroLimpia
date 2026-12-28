@@ -5,6 +5,9 @@
   const [bloat, prot, inicio] = await Promise.all([rl.data('bloatware'), rl.data('protegidos'), rl.data('inicio')]);
   S.data = { bloat, prot, inicio };
   document.documentElement.lang = S.settings.idioma;
+  // Enlace directo a una sección (p. ej. el botón "Optimizar mi PC" del panel rápido)
+  const ir = decodeURIComponent(location.hash.slice(1));
+  if (ir && NAV.some((n) => Array.isArray(n) && n[0] === ir)) { S.view = ir; history.replaceState(null, '', location.pathname); }
   $('#ver').textContent = 'v' + S.info.version;
   render();
   void rl.uiReady?.();

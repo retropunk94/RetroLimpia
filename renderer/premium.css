@@ -188,3 +188,10 @@ body:not([data-motion="false"]) .pf-chip:active { transform: scale(.95); }
 .sv-lento-head { display: flex; align-items: center; gap: 16px; }
 .sv-lento h4 { margin: 14px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .sv-lento p.meta { margin: 6px 0 0; }
+/* Panel rápido: acceso a Segunda vida */
+.sv-promo { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
+.sv-promo > div { flex: 1; }
+.sv-promo p { margin: 4px 0 0; }
+.sv-promo-ico { font-size: 30px; }
+body.rl-panel:not(.still) .sv-promo-ico { animation: rl-cohete 3.2s ease-in-out infinite; display: inline-block; }
+@keyframes rl-cohete { 0%, 100% { transform: translateY(0) rotate(-8deg); } 50% { transform: translateY(-4px) rotate(4deg); } }

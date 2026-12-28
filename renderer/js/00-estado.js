@@ -83,11 +83,11 @@ const COLOR_TXT = {
   rojo: ['Mejor no tocar', 'Better not touch']
 };
 const JUNK = {
-  temp_usuario: ['Archivos temporales', 'Temporary files', 'Restos que dejan los programas al trabajar.', 'Leftovers programs create while working.'],
-  temp_windows: ['Temporales de Windows', 'Windows temp files', 'Archivos temporales del propio Windows.', "Windows' own temporary files."],
+  temp_usuario: ['Archivos temporales', 'Temporary files', 'Restos que dejan los programas mientras trabajan y luego olvidan borrar. Seguro de limpiar.', 'Leftovers programs create while working and forget to delete. Safe to clean.'],
+  temp_windows: ['Temporales de Windows', 'Windows temp files', 'Los crea Windows al instalar o actualizar cosas. Ya no le sirven.', "Windows creates them when installing or updating things. It no longer needs them."],
   wu_cache: ['Descargas de Windows Update', 'Windows Update downloads', 'Instaladores de actualizaciones que ya se aplicaron.', 'Installers of updates already applied.'],
-  entrega: ['Caché de optimización de entrega', 'Delivery Optimization cache', 'Copias de actualizaciones para compartir con otros PCs.', 'Update copies shared with other PCs.'],
-  informes: ['Informes de errores', 'Error reports', 'Registros de fallos que Windows guarda.', 'Crash logs Windows keeps.'],
+  entrega: ['Copias de actualizaciones para otros PCs', 'Update copies for other PCs', 'Windows guarda actualizaciones para pasárselas a otros ordenadores (se llama "optimización de entrega"). A ti no te hacen falta.', 'Windows keeps updates to pass on to other computers (called "Delivery Optimization"). You do not need them.'],
+  informes: ['Informes de errores', 'Error reports', 'Apuntes que Windows guarda cuando un programa se cierra mal. En casa casi nadie los usa.', 'Notes Windows keeps when a program crashes. At home almost nobody uses them.'],
   miniaturas: ['Miniaturas de imágenes', 'Thumbnail cache', 'Se vuelven a crear solas al abrir carpetas.', 'Rebuilt automatically when you open folders.'],
   navegadores: ['Caché de navegadores', 'Browser cache', 'Solo la caché: no borra contraseñas, historial ni sesiones. Las páginas tardarán un poco más la primera vez.', 'Cache only: passwords, history and sessions stay. Pages load a bit slower the first time.'],
   volcados: ['Volcados de memoria', 'Memory dumps', 'Archivos de pantallazos azules antiguos. Solo los usan técnicos.', 'Old blue-screen dumps. Only technicians use them.'],

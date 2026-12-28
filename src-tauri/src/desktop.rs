@@ -307,11 +307,14 @@ fn desktop(app: AppHandle, op: &str, arg: Value) -> R {
             Ok(read_config(&path).unwrap_or(json!({})))
         }
         "games" => {
-            let mut sys = sysinfo::System::new();
+            // Se llama cada 15 s para el Modo Juego automático: se reutiliza la lista y solo se
+            // pregunta la ruta de los procesos nuevos (preguntarla a todos cada vez costaba procesador).
+            static SYS: std::sync::OnceLock<std::sync::Mutex<sysinfo::System>> = std::sync::OnceLock::new();
+            let mut sys = crate::vida::lock(SYS.get_or_init(|| std::sync::Mutex::new(sysinfo::System::new())));
             sys.refresh_processes_specifics(
                 sysinfo::ProcessesToUpdate::All,
                 true,
-                sysinfo::ProcessRefreshKind::nothing().with_exe(sysinfo::UpdateKind::Always),
+                sysinfo::ProcessRefreshKind::nothing().with_exe(sysinfo::UpdateKind::OnlyIfNotSet),
             );
             let paths = arg.as_array().ok_or("Lista inválida")?;
             Ok(json!(paths.iter().position(|p| p.as_str().is_some_and(

@@ -246,6 +246,16 @@ function viewLimpieza() {
     ${restosCardHTML()}</div>`;
 }
 
+// Nombres de arranque que solo entiende un técnico → nombre que reconoce cualquiera
+const NOMBRES_ARRANQUE = [
+  [/MicrosoftEdgeAutoLaunch/i, 'Microsoft Edge (precarga)'], [/^RtkAud|Realtek.*Audio|RtHDVCpl/i, 'Audio Realtek'],
+  [/SecurityHealth/i, 'Seguridad de Windows'], [/squirrel\.Teams|^Teams$|MSTeams/i, 'Microsoft Teams'],
+  [/EpicGamesLauncher/i, 'Epic Games'], [/^Steam$/i, 'Steam'], [/OneDrive/i, 'OneDrive'], [/GoogleDriveFS/i, 'Google Drive'],
+  [/EADM|EA ?Desktop|EADesktop/i, 'EA app'], [/UbisoftConnect|Uplay/i, 'Ubisoft Connect'], [/Battle\.net/i, 'Battle.net'],
+  [/CiscoMeetingDaemon|CiscoSpark/i, 'Webex'], [/AdobeGCInvoker|AdobeAAMUpdater|CCXProcess/i, 'Adobe (actualizador)'],
+  [/NvBackend|NVIDIA GeForce Experience/i, 'NVIDIA (ayudante)'], [/iTunesHelper/i, 'iTunes (ayudante)'], [/Discord/i, 'Discord'], [/Spotify/i, 'Spotify'],
+];
+const nombreArranque = (n) => { const k = NOMBRES_ARRANQUE.find(([re]) => re.test(n || '')); return k ? k[1] + (S.settings.modoExperto && k[1] !== n ? ` (${n})` : '') : n; };
 function viewArranque() {
   if (!S.startup) return loadingView(L('Arranque de Windows', 'Windows startup'), loadStartup);
   const items = S.startup.elementos.map((i) => ({ ...i, c: classifyStartup(i) }));
@@ -261,7 +271,7 @@ function viewArranque() {
   return `<div class="view">${banners()}${head(L('Arranque de Windows', 'Windows startup'), L(`${active} programa(s) se abren solos al encender el PC. Menos programas = Windows arranca más rápido. Desactivar no borra nada.`, `${active} program(s) open by themselves at boot. Fewer programs = faster startup. Disabling deletes nothing.`))}
     ${progressHTML()}
     <div class="toolbar"><span class="meta">${L('Ordenar:', 'Sort:')}</span>${ordenes.map(([id, es, en]) => `<button class="chip ${orden === id ? 'on' : ''}" data-act="arranqueOrden" data-orden="${id}">${L(es, en)}</button>`).join('')}</div>
-    <div class="list">${items.length ? items.map((i) => `<div class="row"><div class="grow"><div class="name">${esc(i.nombre)}</div><div class="sub">${esc(i.c.nota)}</div>${S.settings.modoExperto ? `<div class="tech">${esc(i.comando)}</div>` : ''}</div>
+    <div class="list">${items.length ? items.map((i) => `<div class="row"><div class="grow"><div class="name">${esc(nombreArranque(i.nombre))}</div><div class="sub">${esc(i.c.nota)}</div>${S.settings.modoExperto ? `<div class="tech">${esc(i.comando)}</div>` : ''}</div>
       <span class="badge ${REC[i.c.rec].c}">${L(REC[i.c.rec].es, REC[i.c.rec].en)}</span>
       <label class="switch" title="${i.activo ? L('Activo', 'Enabled') : L('Desactivado', 'Disabled')}"><input type="checkbox" data-startup="${esc(i.id)}" ${i.activo ? 'checked' : ''} ${S.busy ? 'disabled' : ''}><span></span></label></div>`).join('') : `<div class="empty">${L('No hay programas al inicio.', 'No startup programs.')}</div>`}</div>
     ${pend ? `<div class="actionbar"><div class="info">${L(`<b>${pend}</b> se pueden desactivar sin problema.`, `<b>${pend}</b> can be safely disabled.`)}</div><button class="btn primary" data-act="startupRec">${L('Aplicar recomendación', 'Apply recommendation')}</button></div>` : ''}</div>`;

@@ -1,4 +1,26 @@
 'use strict';
+// Las notas llegan en español desde modojuego.ps1: aquí su traducción
+const JUEGO_NOTAS_EN = {
+  '"Enlace Móvil" de Windows: conecta tu teléfono. No hace falta para jugar.': 'Windows "Phone Link": connects your phone. Not needed for gaming.',
+  'Actualizador de Adobe.': 'Adobe updater.',
+  'Adobe Creative Cloud en segundo plano.': 'Adobe Creative Cloud in the background.',
+  'Ayudante de Adobe Acrobat.': 'Adobe Acrobat helper.',
+  'El asistente antiguo de Windows.': 'The old Windows assistant.',
+  'El asistente de Microsoft.': 'The Microsoft assistant.',
+  'El panel de noticias y el tiempo de Windows.': 'The Windows news and weather panel.',
+  'Navegador: si lo cierras, guarda antes lo que tengas abierto. Las pestañas suelen volver al reabrirlo.': 'Browser: save anything open before closing it. Tabs usually come back when you reopen it.',
+  'Noticias de Microsoft Start para el panel de widgets.': 'Microsoft Start news for the widgets panel.',
+  'Programa abierto. Si lo cierras, guarda antes lo que estés haciendo.': 'Open program. Save your work before closing it.',
+  'Servicio de Windows para conectar tu teléfono y otros dispositivos.': 'Windows service to connect your phone and other devices.',
+  'Sincroniza Dropbox: usa disco e internet.': 'Syncs Dropbox: uses disk and internet.',
+  'Sincroniza Google Drive: usa disco e internet.': 'Syncs Google Drive: uses disk and internet.',
+  'Sincroniza tus archivos con la nube y usa disco e internet mientras juegas. Se vuelve a abrir al terminar.': 'Syncs your files to the cloud and uses disk and internet while you play. It reopens when you finish.',
+  'Sincroniza tus archivos con la nube y usa disco e internet mientras juegas.': 'Syncs your files to the cloud and uses disk and internet while you play.',
+  'Sincronización de Adobe.': 'Adobe sync.',
+  'Skype en segundo plano gasta memoria.': 'Skype in the background uses memory.',
+  'Teams consume bastante memoria aunque no lo uses.': 'Teams uses a lot of memory even when you are not using it.',
+  'Trabaja en segundo plano.': 'Works in the background.',
+};
 // ============================================================ Modo Juego
 // Muy didáctico: el usuario elige qué se cierra, ve exactamente qué hace cada intensidad
 // y con un botón todo vuelve a como estaba. OBS, Discord, launchers y periféricos nunca se tocan.
@@ -56,7 +78,7 @@ function viewJuego() {
     <h3 class="paso">2 · ${L('¿Qué cerramos mientras juegas?', 'What do we close while you play?')}</h3>
     <p class="meta">${L('Marca solo lo que no necesites. Lo marcado de inicio es lo que casi nunca hace falta para jugar. Tu elección se recuerda.', 'Tick only what you do not need. Pre-ticked items are rarely needed for gaming. Your choice is remembered.')}</p>
     <div class="list">${libres.length ? libres.map((a) => `<label class="row"><input type="checkbox" class="check" data-juego-app="${esc(a.nombre)}" ${S.juegoSel.has(a.nombre) ? 'checked' : ''}>
-      <div class="grow"><div class="name">${esc(a.titulo || a.nombre)}${a.sugerido ? ` <span class="badge verde">${L('Sugerido', 'Suggested')}</span>` : ''}</div><div class="note">${esc(a.nota || '')}</div></div>
+      <div class="grow"><div class="name">${esc(a.titulo || a.nombre)}${a.sugerido ? ` <span class="badge verde">${L('Sugerido', 'Suggested')}</span>` : ''}</div><div class="note">${esc(L(a.nota || '', JUEGO_NOTAS_EN[a.nota] || a.nota || ''))}</div></div>
       <div class="size">${fmtBytes(a.ram)}</div></label>`).join('') : `<div class="empty">${L('No hay nada que cerrar: tu PC ya está ligero.', 'Nothing to close: your PC is already light.')}</div>`}</div>
     ${prot.length ? `<details class="prot"><summary>🛡️ ${L(`${prot.length} protegido(s): nunca se cierran`, `${prot.length} protected: never closed`)}</summary><p class="meta">${prot.map((a) => esc(a.titulo || a.nombre)).join(' · ')}</p></details>` : ''}
 

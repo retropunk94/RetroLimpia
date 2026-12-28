@@ -178,6 +178,7 @@ function viewSegunda() {
         ${dato(e.dias, L('Días encendido', 'Days on'), L('desde el último reinicio', 'since last restart'))}
       </div>${comp}
     </div>
+    ${lentoHTML()}
     ${lista}
     <p class="meta">${L('Algunos cambios (animaciones, transparencias) se notan del todo al cerrar sesión o reiniciar.', 'Some changes (animations, transparency) fully show after signing out or restarting.')}</p></div>`;
 }
@@ -211,5 +212,75 @@ document.addEventListener('click', (ev) => {
   const a = b.dataset.svAct;
   if (a === 'todo') svCambiar(svPendientes().map((m) => m.id), true);
   else if (a === 'disco') svCambiar(['disco'], true);
+  else if (a === 'lento') lentoAhora();
   else if (a === 'olvidar') { try { localStorage.removeItem('rlSegundaAntes'); } catch (_) {} S.segunda = null; render(); }
+});
+
+// ============================================================ "Mi PC va lento AHORA"
+// Mira qué está gastando el PC durante unos segundos y lo explica en cristiano.
+// Solo lee; si propone cerrar algo, te pregunta y nunca toca procesos de Windows.
+const LENTO_CONOCIDOS = [
+  [/^(obs64|obs32|obs|Streamlabs OBS|Streamlabs Desktop|Casterlabs.*|XSplit.*)$/i, ['Tu programa de grabación o directo.', 'Your recording or streaming app.'], ['Si estás grabando o en directo, gasta lo normal. Nunca lo cierro por ti: podría cortar tu directo.', 'If you are recording or live, this is normal. I never close it for you: it could cut your stream.']],
+  [/^(MsMpEng|MpDefenderCoreService|NisSrv)$/i, ['Windows Defender está revisando el PC en busca de virus.', 'Windows Defender is scanning the PC for viruses.'], ['Es normal y se pasa solo en unos minutos. No lo cierres.', 'It is normal and ends by itself in a few minutes. Do not close it.']],
+  [/^(TiWorker|TrustedInstaller|MoUsoCoreWorker|wuauclt|UsoClient)$/i, ['Windows está instalando actualizaciones.', 'Windows is installing updates.'], ['Déjalo terminar; después reinicia y irá fluido.', 'Let it finish; then restart and it will run smoothly.']],
+  [/^(SearchIndexer|SearchProtocolHost|SearchFilterHost)$/i, ['El buscador de Windows está revisando tus archivos.', 'Windows Search is indexing your files.'], ['En discos lentos puedes dejarlo en modo manual desde Segunda vida.', 'On slow drives you can set it to manual in Second life.']],
+  [/^(OneDrive|GoogleDriveFS|Dropbox)$/i, ['Se están sincronizando archivos con la nube.', 'Files are syncing with the cloud.'], ['Cuando termine de subir y bajar archivos, volverá a la normalidad.', 'When it finishes uploading and downloading, it goes back to normal.']],
+  [/^(chrome|msedge|firefox|brave|opera)$/i, ['El navegador, con muchas pestañas abiertas.', 'The browser, with many tabs open.'], ['Cada pestaña gasta memoria. Cierra las que no uses o usa la suspensión de pestañas.', 'Every tab uses memory. Close the ones you do not use or turn on tab sleeping.']],
+  [/^(steam|steamwebhelper|EpicGamesLauncher|EADesktop|UbisoftConnect|Battle\.net)$/i, ['Una tienda de juegos, quizá descargando o actualizando.', 'A game store, maybe downloading or updating.'], ['Pausa las descargas mientras usas el PC o deja que terminen.', 'Pause downloads while you use the PC or let them finish.']],
+];
+async function lentoAhora() {
+  return task(L('Mirando qué frena tu PC ahora mismo', 'Checking what slows your PC right now'), async () => {
+    if (S.busy) S.busy.escena = 'buscar';
+    const muestras = [];
+    for (let i = 0; i < 3; i++) {
+      checkCancel();
+      if (S.busy) { S.busy.pct = Math.round((i / 3) * 100); S.busy.msg = L(`Midiendo (${i + 1} de 3)…`, `Measuring (${i + 1} of 3)…`); updateProgressOnly(); }
+      muestras.push(obj(await rl.run('procesos', { accion: 'listar' })));
+      if (i < 2) await new Promise((r) => setTimeout(r, 1500));
+    }
+    const grupos = {};
+    for (const m of muestras) for (const p of arr(m.procesos)) {
+      const g = grupos[p.nombre] || (grupos[p.nombre] = { ...p, cpuSum: 0, n: 0, ramMax: 0 });
+      g.cpuSum += Number(p.cpu) || 0; g.n++; g.ramMax = Math.max(g.ramMax, Number(p.ram) || 0); g.pids = p.pids;
+    }
+    const lista = Object.values(grupos).map((g) => ({ ...g, cpu: g.cpuSum / muestras.length }));
+    const ult = muestras[muestras.length - 1] || {};
+    const ramUso = ult.ramTotal ? 1 - ult.ramLibre / ult.ramTotal : 0;
+    const cpuMedia = muestras.reduce((a, m) => a + (Number(m.cpuTotal) || 0), 0) / muestras.length;
+    const porCpu = lista.filter((g) => g.cpu >= 3).sort((a, b) => b.cpu - a.cpu).slice(0, 3);
+    const porRam = lista.filter((g) => !porCpu.includes(g)).sort((a, b) => b.ramMax - a.ramMax).slice(0, 3);
+    S.lento = { t: Date.now(), ramUso, cpuMedia, ramTotal: ult.ramTotal, porCpu, porRam };
+    retroReacciona(ramUso > 0.85 || cpuMedia > 80 ? 'preocupado' : 'feliz', ramUso > 0.85 || cpuMedia > 80 ? L('¡Lo encontré!', 'Found it!') : L('Ahora mismo va bien 👍', 'Right now it is fine 👍'));
+  });
+}
+function lentoHTML() {
+  const r = S.lento;
+  const boton = `<button class="btn" data-sv-act="lento" ${S.busy ? 'disabled' : ''}>🐢 ${L('Mi PC va lento AHORA', 'My PC is slow RIGHT NOW')}</button>`;
+  if (!r) return `<div class="card sv-lento"><div class="grow"><b>${L('¿Va lento justo ahora?', 'Slow right now?')}</b><p class="meta">${L('Mido durante unos segundos qué está gastando tu PC y te digo el culpable. No cambia nada.', 'I measure for a few seconds what your PC is spending on and tell you the culprit. Changes nothing.')}</p></div>${boton}</div>`;
+  const conocido = (n) => LENTO_CONOCIDOS.find(([re]) => re.test(n));
+  const fila = (g, que) => {
+    const c = conocido(g.nombre);
+    const nombre = esc(g.descripcion || g.nombre);
+    const dato = que === 'cpu' ? `${Math.round(g.cpu)}% ${L('del procesador', 'of the CPU')}` : fmtBytes(g.ramMax) + ' ' + L('de memoria', 'of memory');
+    const cerrar = !g.windows && !g.critico && !c ? `<button class="btn small" data-sv-cerrar="${esc(g.nombre)}">${L('Cerrar', 'Close')}</button>` : '';
+    return `<div class="row"><div class="grow"><b>${nombre}</b> · <span class="meta">${dato}${g.cantidad > 1 ? ` · ${g.cantidad} ${L('ventanas/procesos', 'windows/processes')}` : ''}</span>
+      ${c ? `<div class="sv-porque">💡 ${L(...c[1])} ${L(...c[2])}</div>` : g.windows ? `<div class="sv-porque">🪟 ${L('Es parte de Windows: mejor no tocarlo.', 'It is part of Windows: better leave it.')}</div>` : ''}</div>${cerrar}</div>`;
+  };
+  const apretado = r.ramUso > 0.85, ocupado = r.cpuMedia > 80;
+  const veredicto = apretado && ocupado ? L('La memoria está casi llena y el procesador va a tope.', 'Memory is almost full and the CPU is maxed out.')
+    : apretado ? L(`La memoria está casi llena (${Math.round(r.ramUso * 100)}%). Cuando se llena, Windows usa el disco y todo se traba.`, `Memory is almost full (${Math.round(r.ramUso * 100)}%). When it fills up, Windows uses the disk and everything stutters.`)
+    : ocupado ? L(`El procesador va muy cargado (${Math.round(r.cpuMedia)}%).`, `The CPU is very busy (${Math.round(r.cpuMedia)}%).`)
+    : L(`Ahora mismo está tranquilo: procesador al ${Math.round(r.cpuMedia)}% y memoria al ${Math.round(r.ramUso * 100)}%. Si va lento, revisa los ajustes de abajo.`, `It is calm right now: CPU at ${Math.round(r.cpuMedia)}% and memory at ${Math.round(r.ramUso * 100)}%. If it feels slow, check the tweaks below.`);
+  return `<div class="card sv-lento hecho"><div class="sv-lento-head"><div class="grow"><b>${apretado || ocupado ? '🔥' : '✅'} ${veredicto}</b></div>${boton}</div>
+    ${r.porCpu.length ? `<h4>${L('Lo que más usa el procesador', 'Top CPU users')}</h4><div class="list">${r.porCpu.map((g) => fila(g, 'cpu')).join('')}</div>` : ''}
+    <h4>${L('Lo que más memoria ocupa', 'Top memory users')}</h4><div class="list">${r.porRam.map((g) => fila(g, 'ram')).join('')}</div>
+    <p class="meta">${L('Cerrar un programa es como pulsar su X: si tenías algo sin guardar, guárdalo antes.', 'Closing a program is like pressing its X: save your work first.')}</p></div>`;
+}
+document.addEventListener('click', async (ev) => {
+  const b = ev.target.closest?.('[data-sv-cerrar]'); if (!b || !S.lento) return;
+  const g = [...S.lento.porCpu, ...S.lento.porRam].find((x) => x.nombre === b.dataset.svCerrar); if (!g) return;
+  if (!confirm(L(`¿Cerrar ${g.descripcion || g.nombre}? Si tienes algo sin guardar ahí, guárdalo antes.`, `Close ${g.descripcion || g.nombre}? Save any unsaved work there first.`))) return;
+  const r = obj(await rl.run('procesos', { accion: 'terminar', nombre: g.nombre, pids: g.pids }).catch((e) => ({ ok: false, mensaje: cleanErr(e) })));
+  if (r.ok) { toast(L(`${g.descripcion || g.nombre} cerrado.`, `${g.descripcion || g.nombre} closed.`)); S.lento.porCpu = S.lento.porCpu.filter((x) => x !== g); S.lento.porRam = S.lento.porRam.filter((x) => x !== g); render(); }
+  else toast(L('No se pudo cerrar: ', 'Could not close: ') + (r.mensaje || ''), 'err');
 });

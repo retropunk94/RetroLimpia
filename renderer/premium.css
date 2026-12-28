@@ -183,3 +183,8 @@ body:not([data-motion="false"]) .sv-anillo { transition: background .6s; }
 .pf-chip.on small { color: var(--text); }
 body:not([data-motion="false"]) .pf-chip { transition: transform .15s, background-color .15s, border-color .15s, box-shadow .2s; }
 body:not([data-motion="false"]) .pf-chip:active { transform: scale(.95); }
+.sv-lento { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
+.sv-lento.hecho { display: block; }
+.sv-lento-head { display: flex; align-items: center; gap: 16px; }
+.sv-lento h4 { margin: 14px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.sv-lento p.meta { margin: 6px 0 0; }

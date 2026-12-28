@@ -747,7 +747,7 @@ window.six = (() => {
     const p = prefs(),
       d = document.body;
     d.dataset.theme = p.theme;
-    d.dataset.glass = String(p.glass);
+    d.dataset.glass = String(p.glass && !modoLigero());   // el desenfoque es caro en gráficas viejas
     d.dataset.motion = String(
       p.motion && modoMascota() !== "tranquila" && !modoLigero(),
     );

@@ -211,3 +211,4 @@ body.rl-panel.ligero dialog::backdrop { backdrop-filter: none !important; }
 }
 /* Teclado: los interruptores muestran el foco aunque la casilla real esté escondida */
 .switch input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+body.ligero dialog::backdrop, body[data-motion="false"] dialog::backdrop { backdrop-filter: none !important; }

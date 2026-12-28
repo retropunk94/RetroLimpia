@@ -12,7 +12,6 @@
         "El cursor ahora es Retro: reacciona a tus clics y deja una estela de propulsor. Se puede apagar en Personalizar y se apaga solo en el Modo ligero.",
         "El tour se adapta a ti: si eres nuevo te enseña todo, y si te actualizaste solo te muestra lo nuevo.",
         "Muchos cambios tienen ahora un botón \"Deshacer\" en el aviso que aparece justo después.",
-        "El panel rápido ya se ve en inglés si eliges ese idioma.",
         "Modo Juego ya no se queda atascado: si al restaurar salía \"Restauración incompleta: archivo de estado\", era porque Windows no dejaba borrar un archivo guardado con permisos de administrador. Ahora RetroLimpia guarda sus datos en tu carpeta de usuario y termina la restauración aunque quede ese archivo antiguo. Gracias a quienes lo reportaron.",
         "Retro ahora hace las tareas contigo: mete los programas en la trituradora al desinstalar, busca basura con la lupa, barre al limpiar, aprieta tornillos en Drivers y celebra cuando todo sale bien. Se queda quieto con el Modo ligero o si reduces las animaciones.",
         "Nuevo recuadro \"Explícamelo fácil\" en cada sección: qué es, para qué sirve, cómo usarlo paso a paso, si es seguro y qué significan las palabras raras. Pensado para quien no sabe de informática.",
@@ -21,7 +20,8 @@
         "En Ajustes puedes quitar la versión 4 antigua si quedó instalada después de pasar a la 6 (en algunos PCs ocupa más de 300 MB).",
         "Los reportes vuelven a llevar el diagnóstico completo (aperturas, cierres inesperados, pasos lentos y actividad reciente), y el registro de actividad vuelve a guardarse. Así podemos arreglar los fallos mucho más rápido.",
         "Detección de cierres inesperados: distingue si fue un apagado de Windows (incluido el inicio rápido) o un cierre real del programa.",
-        "Se borran solas las copias de recuperación de versiones anteriores (16 MB cada una) y otros restos de actualizaciones."
+        "Se borran solas las copias de recuperación de versiones anteriores (16 MB cada una) y otros restos de actualizaciones.",
+        "Una sola pantalla: quitamos el \"Panel rápido\" para que todo esté en el mismo sitio y no haya que ir y volver."
       ],
       "en": [
         "New Second life section: for old or slow PCs. It looks at what your PC has (memory, drive type, processor) and explains what slows it down. Then it applies safe tweaks one by one, all reversible: animations, transparency, background apps, widgets, power, disk and more. What it suggests depends on your PC.",
@@ -32,7 +32,6 @@
         "The cursor is now Retro: it reacts to your clicks and leaves a jet trail. Turn it off in Customize; it turns off by itself in Lightweight mode.",
         "The tour adapts to you: new users see everything, and after an update you only see what is new.",
         "Many changes now have an \"Undo\" button in the notice that appears right after.",
-        "The quick panel now shows in English if you choose that language.",
         "Game Mode no longer gets stuck: if restoring showed \"Incomplete restore: state file\", it was because Windows would not let it delete a file saved with administrator rights. RetroLimpia now keeps its data in your user folder and finishes the restore even if that old file stays. Thanks to everyone who reported it.",
         "Retro now does the jobs with you: it feeds programs to the shredder when uninstalling, searches for junk with a magnifier, sweeps when cleaning, tightens screws in Drivers and celebrates when everything goes well. It stays still in Light mode or if you reduce animations.",
         "New \"Explain it simply\" box in every section: what it is, what it is for, how to use it step by step, whether it is safe and what the odd words mean. Made for people who are not into computers.",
@@ -41,7 +40,8 @@
         "In Settings you can remove the old version 4 if it stayed installed after moving to 6 (on some PCs it takes over 300 MB).",
         "Reports include the full diagnostics again (launches, unexpected closes, slow steps and recent activity), and the activity log is saved again. This helps us fix bugs much faster.",
         "Unexpected close detection: it tells a Windows shutdown (including fast startup) apart from a real crash of the program.",
-        "Recovery copies from previous versions (16 MB each) and other update leftovers are cleaned up automatically."
+        "Recovery copies from previous versions (16 MB each) and other update leftovers are cleaned up automatically.",
+        "One single screen: we removed the \"Quick panel\" so everything is in one place with no back and forth."
       ]
     },
     {

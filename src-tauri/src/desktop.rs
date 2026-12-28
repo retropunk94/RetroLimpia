@@ -461,7 +461,6 @@ fn desktop(app: AppHandle, op: &str, arg: Value) -> R {
         _ => Err("Acción no disponible".into()),
     }
 }
-#[tauri::command]
 // Minimizado o en la bandeja: WebView2 suelta casi toda su memoria; al volver la recupera sola
 fn memoria(app: &AppHandle, baja: bool) -> R {
     let Some(w) = app.get_webview_window("main") else { return Ok(json!(false)) };
@@ -484,6 +483,7 @@ fn memoria(app: &AppHandle, baja: bool) -> R {
     .map_err(err)?;
     Ok(json!(true))
 }
+#[tauri::command]
 pub async fn desk(app: AppHandle, op: String, arg: Value) -> R {
     tauri::async_runtime::spawn_blocking(move || desktop(app, &op, arg))
         .await

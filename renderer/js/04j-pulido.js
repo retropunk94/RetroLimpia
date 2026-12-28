@@ -36,7 +36,8 @@
   // ---------- Números que cuentan ----------
   const NUM = /^(\D*?)(\d{1,3}(?:[.,\s]\d{3})*|\d+)([.,]\d+)?(\s?\S*)$/;
   function contar(el) {
-    if (el.dataset.rlContado === el.textContent) return;
+    // Solo la primera vez que aparece: los datos en vivo que cambian cada segundo no se animan (más ligero)
+    if ('rlContado' in el.dataset) return;
     const txt = el.textContent.trim(), m = txt.match(NUM);
     el.dataset.rlContado = txt;
     if (!m || quieto()) return;

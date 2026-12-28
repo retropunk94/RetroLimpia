@@ -195,3 +195,7 @@ body:not([data-motion="false"]) .pf-chip:active { transform: scale(.95); }
 .sv-promo-ico { font-size: 30px; }
 body.rl-panel:not(.still) .sv-promo-ico { animation: rl-cohete 3.2s ease-in-out infinite; display: inline-block; }
 @keyframes rl-cohete { 0%, 100% { transform: translateY(0) rotate(-8deg); } 50% { transform: translateY(-4px) rotate(4deg); } }
+/* Tema claro: botón principal de color sólido, más limpio */
+body[data-theme="light"] .btn.primary { background: var(--accent); color: #fff; box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--accent) 60%, transparent); }
+body[data-theme="light"] .btn.primary:hover { filter: none; background: color-mix(in srgb, var(--accent) 88%, black); }
+body[data-theme="light"] .pf-chip.on, body[data-theme="light"] .nav-item.active { background: color-mix(in srgb, var(--accent) 12%, white); }

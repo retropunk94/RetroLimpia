@@ -345,7 +345,7 @@ select { background: var(--panel-2); border: 1px solid var(--line-2); border-rad
 .tour { position: fixed; inset: 0; z-index: 60; }
 .tour-dim { position: absolute; inset: 0; background: rgba(6, 4, 14, .78); backdrop-filter: blur(3px); }
 .tour-spot { position: absolute; border-radius: 12px; box-shadow: 0 0 0 9999px rgba(6, 4, 14, .78); outline: 2px solid var(--cyan);
-  transition: all .35s ease; pointer-events: none; animation: spotGlow 1.8s ease-in-out infinite; }
+  transition: all .35s ease; pointer-events: none; animation: spotGlow 1.8s ease-in-out 4; }
 @keyframes spotGlow { 0%, 100% { outline-color: var(--cyan); } 50% { outline-color: var(--pink); } }
 .tour-card { position: absolute; width: 400px; max-width: calc(100vw - 32px); background: var(--bg-2); border: 1px solid var(--line-2);
   border-radius: 18px; padding: 22px 24px 18px; box-shadow: 0 24px 70px rgba(0, 0, 0, .6); animation: tourIn .3s ease; }

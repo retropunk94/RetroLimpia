@@ -126,6 +126,7 @@ document.addEventListener('click', async (e) => {
       if (S.updates) { S.updates.apps = [...S.updates.apps, ...(S.updates.solos || [])]; S.updates.solos = []; }
       return render();
     case 'procOk': S.settings = await rl.setSettings({ procesosAviso: true }); $('#modal').classList.add('hidden'); return render();
+    case 'procSegunda': $('#modal').classList.add('hidden'); S.view = 'segunda'; return render();
     case 'procBack': $('#modal').classList.add('hidden'); S.view = 'inicio'; return render();
     case 'procPause': S.procPaused = !S.procPaused; return render();
     case 'tour': return startTour();

@@ -167,7 +167,7 @@ async function run(script, p, onProgress) {
         const m = (id, nivel, tipo = 'ajuste', extra = {}) => ({ id, nivel: demoSV[id] ? 'bien' : nivel, aplicado: !!demoSV[id], tipo, ...extra });
         return {
           equipo: { ram: 4, ramLibre: 0.9, disco: 'HDD', libre: 11, libreGB: 25.3, cpu: 'Intel(R) Core(TM) i3-4005U CPU @ 1.70GHz', nucleos: 4, windows: 'Microsoft Windows 10 Home', build: 19045, portatil: false, dias: 9.4, arranque: 11, perfil: 'viejita', admin: true, plan: '' },
-          mejoras: [m('efectos', 'recomendado'), m('transparencia', 'recomendado'), m('segundoplano', 'recomendado'), m('grabacion', 'recomendado'), m('widgets', 'recomendado'), m('menus', 'opcional'), m('energia', 'recomendado'),
+          mejoras: [m('efectos', 'recomendado'), m('transparencia', 'recomendado'), m('segundoplano', 'recomendado'), m('grabacion', 'recomendado'), m('widgets', 'recomendado'), m('menus', 'opcional'), m('sentido', 'recomendado'), m('energia', 'recomendado'),
             m('sysmain', 'opcional', 'ajuste', { admin: true }), m('indexado', 'opcional', 'ajuste', { admin: true }), m('p2p', 'opcional', 'ajuste', { admin: true }), m('hibernacion', 'recomendado', 'ajuste', { admin: true }),
             m('disco', 'recomendado', 'accion', { admin: true, disco: 'HDD' }), m('reiniciar', 'recomendado', 'consejo', { dias: 9.4 }), m('arranque', 'recomendado', 'enlace', { n: 11, vista: 'arranque' }),
             m('espacio', 'importante', 'enlace', { libre: 11, vista: 'limpieza' }), m('bloat', 'opcional', 'enlace', { vista: 'programas' }), m('memoria', 'consejo', 'consejo', { ram: 4 }), m('ssd', 'consejo', 'consejo')],

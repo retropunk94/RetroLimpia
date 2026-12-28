@@ -35,6 +35,13 @@ $REG = [ordered]@{
         @{ k = $adv; n = 'TaskbarDa'; v = 0 },
         @{ k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Feeds'; n = 'ShellFeedsTaskbarViewMode'; v = 2 })
     menus = @(@{ k = $desk; n = 'MenuShowDelay'; v = '120'; t = 'String' })
+    # Sensor de almacenamiento: Windows borra solo temporales y la papelera vieja una vez al mes
+    sentido = @(
+        @{ k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy'; n = '01'; v = 1 },
+        @{ k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy'; n = '2048'; v = 30 },   # cada mes
+        @{ k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy'; n = '04'; v = 1 },      # temporales
+        @{ k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy'; n = '08'; v = 1 },      # papelera...
+        @{ k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy'; n = '256'; v = 30 })    # ...de más de 30 días (Descargas nunca)
     p2p = @(@{ k = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization'; n = 'DODownloadMode'; v = 0; admin = $true })
 }
 if ($prueba) {
@@ -110,6 +117,7 @@ function Get-Mejoras($eq) {
     Add 'grabacion' $(if ($lento) { 'recomendado' } else { 'opcional' }) (Test-Reg 'grabacion')
     Add 'widgets' $(if ($eq.ram -le 8.5) { 'recomendado' } else { 'opcional' }) (Test-Reg 'widgets')
     Add 'menus' 'opcional' (Test-Reg 'menus')
+    Add 'sentido' $(if ($eq.libre -lt 25) { 'recomendado' } else { 'opcional' }) (Test-Reg 'sentido')
     # Energía: en sobremesa, alto rendimiento; en portátil se deja equilibrado (la batería importa)
     if (-not $eq.portatil) { Add 'energia' $(if ($lento) { 'recomendado' } else { 'opcional' }) ($eq.plan -eq $HP) }
     # Con disco mecánico, SysMain y el indexado pueden tener el disco al 100%

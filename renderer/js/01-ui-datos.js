@@ -23,9 +23,21 @@ async function task(label, fn, opts = {}) {
   catch (e) {
     status=isCancel(e) ? "cancel" : "error";
     if (isCancel(e)) toast(S.busy.partial ? L('Limpieza detenida. Ya se liberaron ', 'Cleanup stopped. Already freed ') + S.busy.partial : L('Tarea cancelada.', 'Task cancelled.'));
-    else { console.error(e); toast(L('Algo falló: ', 'Something failed: ') + cleanErr(e), 'err'); }
+    else { console.error(e); toast(errorAmable(e), 'err'); }
   }
   finally { if(before) window.six?.record(label, before, status); S.busy = null; S.cancelRequested = false; rl.setBusy && rl.setBusy(false); setStatus(''); render(); }
+}
+// Errores en cristiano: qué pasó y qué puedes hacer, con el detalle técnico al final
+function errorAmable(e) {
+  const t = cleanErr(e), x = t.toLowerCase();
+  const pista =
+    /acceso denegado|access is denied|unauthorized|0x80070005|permiso|permission/.test(x) ? L('Windows no dio permiso. Prueba a reabrir RetroLimpia como administrador (botón 🛡️ arriba).', 'Windows did not allow it. Try reopening RetroLimpia as administrator (🛡️ button at the top).')
+    : /tiempo de espera|timed? ?out|timeout/.test(x) ? L('Tardó demasiado. Suele pasar si el PC está muy ocupado: espera un poco y vuelve a intentarlo.', 'It took too long. This happens when the PC is very busy: wait a bit and try again.')
+    : /internet|network|red |dns|resolve|connection|conexi/.test(x) ? L('Parece un problema de conexión. Revisa que tengas internet y vuelve a intentarlo.', 'Looks like a connection problem. Check your internet and try again.')
+    : /en uso|being used|in use|bloquead|locked/.test(x) ? L('Algún archivo está en uso. Cierra los programas abiertos y vuelve a intentarlo.', 'A file is in use. Close open programs and try again.')
+    : /espacio|disk full|not enough space/.test(x) ? L('Falta espacio en el disco. Libera algo en Limpieza y vuelve a intentarlo.', 'The disk is full. Free some space in Cleanup and try again.')
+    : L('Vuelve a intentarlo. Si se repite, pulsa "Reportar un problema" y lo arreglamos.', 'Try again. If it happens again, press "Report a problem" and we will fix it.');
+  return L('No se pudo terminar. ', 'Could not finish. ') + pista + (t ? ' (' + t.slice(0, 140) + ')' : '');
 }
 const taskC = (label, fn) => task(label, fn, { cambios: true });
 const isCancel = (e) => S.cancelRequested || /CANCELADO/.test(String(e && e.message || e));

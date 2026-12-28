@@ -270,7 +270,7 @@ async function fixAll() {
     S.busy.rechecking = true;
     // Re-escaneo rápido para actualizar la nota
     S.busy.label = L('Volviendo a medir', 'Measuring again'); S.busy.msg = ''; render();
-    await Promise.allSettled([loadJunk(), loadPrograms(), loadStartup()]);
+    await Promise.allSettled([loadJunk(), loadPrograms(), loadStartup(), S.segunda === null ? loadSegunda() : null]);
     refreshAfter('actualizaciones', 'drivers', 'hardware', 'cuarentena');
     S.updates = S.updates ? { ...S.updates, windows: [], apps: [] } : S.updates;
     S.scan.findings = buildFindings(); S.scan.score = computeScore();

@@ -81,6 +81,9 @@ function computeScore() {
   if (S.junk) { const t = S.junk.categorias.filter((c) => c.color === 'verde').reduce((a, c) => a + c.tamano, 0); if (t > 5 * GB) s -= 8; else if (t > 1 * GB) s -= 4; }
   const b = allPrograms().filter((p) => p.cls.color === 'verde').length; s -= Math.min(8, b);
   const st = (S.startup?.elementos || []).filter((i) => i.activo && classifyStartup(i).rec === 'desactivar').length; s -= Math.min(6, st * 1.5);
+  // Velocidad: ajustes recomendados de Segunda vida sin hacer (pesan poco: no es una avería)
+  const sv = (S.segunda?.mejoras || []).filter((m) => m.tipo === 'ajuste' && !m.aplicado && ['importante', 'recomendado'].includes(m.nivel));
+  s -= Math.min(6, sv.length) + (sv.some((m) => m.nivel === 'importante') ? 6 : 0);
   return Math.max(5, Math.min(100, Math.round(s)));
 }
 function scoreLabel(n) {

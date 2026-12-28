@@ -180,7 +180,7 @@ function viewSegunda() {
     </div>
     ${lentoHTML()}
     ${lista}
-    <p class="meta">${L('Algunos cambios (animaciones, transparencias) se notan del todo al cerrar sesión o reiniciar.', 'Some changes (animations, transparency) fully show after signing out or restarting.')}</p></div>`;
+    <p class="meta">${L('Casi todo se nota al momento. Algún detalle de las animaciones puede necesitar cerrar sesión o reiniciar.', 'Almost everything shows right away. A few animation details may need a sign-out or restart.')}</p></div>`;
 }
 
 async function svCambiar(ids, aplicar, silencioso) {

@@ -135,6 +135,28 @@ function Get-Mejoras($eq) {
 }
 
 # ---------------- Aplicar y restaurar ----------------
+# Que los efectos visuales y el menú se noten ya, sin cerrar sesión: se avisa a Windows del cambio
+function Update-Escritorio {
+    if ($prueba) { return }
+    try {
+        if (-not ('RL.Escritorio' -as [type])) {
+            Add-Type -Namespace RL -Name Escritorio -MemberDefinition @'
+[DllImport("user32.dll", SetLastError = true)] public static extern bool SystemParametersInfo(uint a, uint u, IntPtr p, uint f);
+[DllImport("user32.dll", SetLastError = true)] public static extern bool SystemParametersInfo(uint a, uint u, int[] p, uint f);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr SendMessageTimeout(IntPtr h, uint m, UIntPtr w, string l, uint f, uint t, out UIntPtr r);
+'@
+        }
+        $mask = Get-Val $desk 'UserPreferencesMask'
+        $b0 = if ($mask -is [byte[]] -and $mask.Length) { [int]$mask[0] } else { 0x9E }
+        $min = [int]([string](Get-Val "$desk\WindowMetrics" 'MinAnimate') -ne '0')
+        # SPI: animación de menús (0x1003), listas desplegables (0x1005), desplazamiento suave (0x1007), minimizar (0x0049)
+        foreach ($x in @(@(0x1003, 2), @(0x1005, 4), @(0x1007, 8))) { [void][RL.Escritorio]::SystemParametersInfo($x[0], 0, [IntPtr][int](($b0 -band $x[1]) -ne 0), 3) }
+        [void][RL.Escritorio]::SystemParametersInfo(0x0049, 8, [int[]]@(8, $min), 3)
+        $ms = [int]([string](Get-Val $desk 'MenuShowDelay')); if ($ms -gt 0) { [void][RL.Escritorio]::SystemParametersInfo(0x006B, $ms, [IntPtr]::Zero, 3) }
+        $r = [UIntPtr]::Zero
+        foreach ($area in 'WindowMetrics', 'ImmersiveColorSet', 'TraySettings') { [void][RL.Escritorio]::SendMessageTimeout([IntPtr]0xffff, 0x1A, [UIntPtr]::Zero, $area, 2, 1500, [ref]$r) }
+    } catch { Write-RLLog ('Segunda vida: aviso a Windows fallido: ' + $_.Exception.Message) }
+}
 function Invoke-Mejora($id, $resp) {
     if ($REG.Contains($id)) {
         foreach ($x in $REG[$id]) {
@@ -227,6 +249,7 @@ switch ($p.accion) {
             [pscustomobject]@{ id = $id; estado = [string]$estado; ok = ($estado -eq 'ok') }
         }
         Save-Respaldo $resp
+        if (@($ids | Where-Object { $_ -in 'efectos', 'menus', 'transparencia', 'widgets' }).Count) { Update-Escritorio }
         Write-RLLog ('Segunda vida ' + $p.accion + ': ' + ($ids -join ', '))
         Send-Result @{ resultados = @($res); respaldo = @($resp.Keys).Count }
     }

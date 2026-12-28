@@ -69,7 +69,7 @@ async function preferences(id = "", op = "list") {
       ? "Preferencia verificada en el registro. Puede tardar en reflejarse en Windows."
       : "Solo se modifican ajustes de tu cuenta. El efecto depende de la versión y de las políticas de Windows.";
   } catch (e) {
-    $("#privacyNotice").textContent = String(e);
+    $("#privacyNotice").textContent = rlAmable(e);
   } finally {
     prefPending = false;
   }

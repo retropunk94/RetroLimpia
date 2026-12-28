@@ -98,7 +98,7 @@ function clean(message = "") {
             " no localizados";
           note("Se conservaron los archivos existentes.");
         } catch (e) {
-          note(String(e));
+          note(rlAmable(e));
           btn.disabled = false;
         } finally {
           busy = false;
@@ -208,7 +208,7 @@ async function scan() {
     };
     note("Análisis completo · " + ms + " ms");
   } catch (e) {
-    clean(String(e));
+    clean(rlAmable(e));
     note("Análisis detenido");
   } finally {
     busy = false;
@@ -274,7 +274,7 @@ async function preview() {
       (count ? offset + 1 : 0) + "–" + (offset + rows.length) + " de " + count;
     selectionCount();
   } catch (e) {
-    $("#matches").textContent = String(e);
+    $("#matches").textContent = rlAmable(e);
   }
 }
 $("#back").onclick = () => $("dialog").close();
@@ -314,7 +314,7 @@ $("#confirm").onclick = async () => {
     $("#headline").textContent = "Vuelve a analizar";
     $("#intro").textContent = "Calcula cuánto queda tras la limpieza.";
   } catch (e) {
-    clean(String(e));
+    clean(rlAmable(e));
     note("No se completó");
   } finally {
     busy = false;

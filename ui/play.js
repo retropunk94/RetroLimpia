@@ -29,7 +29,7 @@ async function powerStatus() {
         : "Conservar plan actual y cerrar registro"
       : "Activar 30 minutos";
   } catch (e) {
-    if (page === 3) $("#powerState").textContent = String(e);
+    if (page === 3) $("#powerState").textContent = rlAmable(e);
   }
 }
 async function changePower() {
@@ -39,7 +39,7 @@ async function changePower() {
   try {
     note(await invoke("power", { op: lastPower.pending ? "stop" : "start" }));
   } catch (e) {
-    note(String(e));
+    note(rlAmable(e));
   } finally {
     changing = false;
     await powerStatus();

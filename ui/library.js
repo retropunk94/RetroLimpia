@@ -28,7 +28,7 @@ async function loadCatalog() {
     catalog = await invoke("inventory");
     showCatalog();
   } catch (e) {
-    $("#catalog").textContent = String(e);
+    $("#catalog").textContent = rlAmable(e);
   }
 }
 $("#filter").oninput = showCatalog;

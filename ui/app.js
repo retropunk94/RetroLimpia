@@ -286,7 +286,7 @@ async function refresh() {
     cards();
     if (!busy) note("●  Monitoreo local");
   } catch (e) {
-    note(String(e));
+    note(rlAmable(e));
   }
 }
 $("#refresh").onclick = refresh;
@@ -318,7 +318,7 @@ async function tick() {
         game();
     }
   } catch (e) {
-    note(String(e));
+    note(rlAmable(e));
   } finally {
     // Midiendo una partida o viendo Procesos: cada 1,5 s. En el resumen basta cada 3 s. Escondido: casi en reposo.
     setTimeout(tick, document.hidden && !session ? 6000 : session || page === 2 ? 1500 : 3000);

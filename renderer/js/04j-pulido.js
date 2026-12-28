@@ -177,6 +177,18 @@
     fila.classList.remove('rl-destello'); void fila.offsetWidth; fila.classList.add('rl-destello');
     setTimeout(() => fila.classList.remove('rl-destello'), 700);
   }, true);
+  // Errores en cristiano para el panel rápido (la suite usa errorAmable, que hace lo mismo)
+  window.rlAmable = function (e) {
+    const en = document.documentElement.lang === 'en', T = (a, b) => (en ? b : a);
+    const t = String((e && e.message) || e || '').replace(/^Error invoking remote method '[^']+': (Error: )?/, '').replace(/^Error: /, '').slice(0, 140), x = t.toLowerCase();
+    if (/cancel/.test(x)) return t;   // lo paraste tú: no es un error
+    const p = /acceso denegado|access is denied|0x80070005|permiso|permission/.test(x) ? T('Windows no dio permiso: prueba a abrir RetroLimpia como administrador.', 'Windows did not allow it: try running RetroLimpia as administrator.')
+      : /tiempo de espera|timed? ?out|timeout/.test(x) ? T('Tardó demasiado: espera un poco y vuelve a intentarlo.', 'It took too long: wait a bit and try again.')
+      : /internet|network|dns|connection|conexi/.test(x) ? T('Parece un problema de conexión: revisa tu internet.', 'Looks like a connection problem: check your internet.')
+      : /en uso|being used|in use|locked|bloquead/.test(x) ? T('Algún archivo está en uso: cierra los programas abiertos y reintenta.', 'A file is in use: close open programs and retry.')
+      : T('Vuelve a intentarlo; si se repite, usa "Reportar un problema".', 'Try again; if it repeats, use "Report a problem".');
+    return T('No se pudo terminar. ', 'Could not finish. ') + p + (t ? ' (' + t + ')' : '');
+  };
   window.rlPulido = { temaPanel, contar, entrar };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
   else iniciar();

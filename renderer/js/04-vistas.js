@@ -314,11 +314,22 @@ function viewDrivers() {
       ? `<div class="banner info"><div class="grow"><b>${L('Windows Update no ofrece otros drivers', 'Windows Update offers no other drivers')}</b> · ${L('El fabricante puede tener versiones más recientes. Revisa su aplicación.', 'Your vendor may offer newer versions. Check its app.')}</div></div>`
       : `<div class="banner info"><div class="grow"><b>${L('Sin errores de dispositivo detectados', 'No device errors detected')}</b> · ${L('Buscando drivers nuevos en Windows Update… (puede tardar 1-2 minutos)', 'Looking for new drivers on Windows Update… (may take 1-2 minutes)')}</div></div>`;
   // 2) Dispositivos que no funcionan
+  // Dispositivos que suelen dar guerra: qué son, si importan y dónde está su arreglo oficial
+  const CONOCIDOS = [
+    [/AMD.*PSP|Platform Security Processor/i, ['Es el chip de seguridad del procesador AMD. No afecta al uso diario: el PC funciona igual aunque salga aquí.', 'It is the AMD processor security chip. It does not affect daily use: the PC works the same even if it shows here.'],
+      ['Se arregla instalando el paquete de chipset de AMD (no el de la gráfica). En portátiles, mejor el de la web de la marca del equipo para tu modelo exacto.', 'Fixed by installing the AMD chipset package (not the graphics one). On laptops, prefer the one from your PC maker for your exact model.'], 'https://www.amd.com/es/support/download/drivers.html'],
+    [/Management Engine|MEI\b|HECI/i, ['Es un componente de la placa Intel. Casi no afecta al uso diario.', 'It is an Intel board component. It barely affects daily use.'],
+      ['Se arregla con el driver "Intel Management Engine" de la web de la marca del equipo o con el asistente oficial de Intel.', 'Fixed with the "Intel Management Engine" driver from your PC maker or Intel’s official assistant.'], 'https://www.intel.es/content/www/es/es/support/detect.html'],
+    [/Xbox Wireless Adapter|Xbox.*Adapter/i, ['Es el receptor USB de los mandos de Xbox.', 'It is the USB receiver for Xbox controllers.'],
+      ['Desenchúfalo y vuelve a enchufarlo en otro USB. Si no lo usas, puedes ignorar este aviso.', 'Unplug it and plug it into another USB port. If you do not use it, you can ignore this notice.'], ''],
+    [/Bluetooth/i, ['Es el Bluetooth.', 'It is Bluetooth.'], ['Prueba a apagar y encender el Bluetooth en Configuración; si sigue, instala el driver de la marca del equipo.', 'Turn Bluetooth off and on in Settings; if it persists, install your PC maker’s driver.'], ''],
+    [/Wi-?Fi|WLAN|Ethernet|Network Adapter|Adaptador de red|Realtek PCIe/i, ['Es la tarjeta de red.', 'It is the network adapter.'], ['Si internet funciona, no corre prisa. Si no, instala el driver de red de la marca del equipo (puedes descargarlo en otro PC y pasarlo con un USB).', 'If the internet works, there is no rush. If not, install the network driver from your PC maker (download it on another PC and copy it with a USB stick).'], ''],
+  ];
   const guia = p => {
-    if (Number(p.codigo) !== 10) return '';
-    const amd = /AMD.*PSP/i.test(p.dispositivo);
-    return '<p class="meta">' + L('Código 10 · Reinicia Windows. Si continúa, busca el controlador para tu modelo exacto en la web oficial del fabricante del equipo.', 'Code 10 · Restart Windows. If it persists, look for the driver for your exact model on the PC manufacturer’s support site.') +
-      (amd ? L(' Para AMD PSP revisa el paquete de chipset, no solo el de gráficos.', ' For AMD PSP, check the chipset package as well as the graphics driver.') : '') + '</p>';
+    const k = CONOCIDOS.find(([re]) => re.test(p.dispositivo || ''));
+    const base = Number(p.codigo) === 10 ? L('Código 10 · Primero reinicia Windows: a veces basta. ', 'Code 10 · Restart Windows first: sometimes that is enough. ') : '';
+    if (!k && !base) return '';
+    return `<p class="meta">${base}${k ? L(...k[1]) + ' ' + L(...k[2]) : L('Si continúa, busca el driver de tu modelo exacto en la web oficial de la marca del equipo.', 'If it persists, look for the driver for your exact model on your PC maker’s website.')}</p>${k && k[3] ? `<button class="link" data-open="${k[3]}">${L('Abrir la web oficial', 'Open the official site')} ↗</button>` : ''}`;
   };
   const faltan = prob.filter(sinDriver);
   const boton = (p) => sinDriver(p)

@@ -228,6 +228,7 @@ document.addEventListener('click', (ev) => {
   if (a === 'todo') svCambiar(svPendientes().map((m) => m.id), true);
   else if (a === 'disco') svCambiar(['disco'], true);
   else if (a === 'lento') lentoAhora();
+  else if (a === 'quitarTodo') { const ids = (S.segunda?.mejoras || []).filter((m) => m.tipo === 'ajuste' && m.aplicado && m.id !== 'paginacion').map((m) => m.id); if (ids.length && confirm(L(`¿Quitar los ${ids.length} ajustes de velocidad y dejar Windows como estaba?`, `Remove the ${ids.length} speed tweaks and put Windows back as it was?`))) svCambiar(ids, false); }
   else if (a === 'olvidar') { try { localStorage.removeItem('rlSegundaAntes'); } catch (_) {} S.segunda = null; render(); }
 });
 
@@ -299,3 +300,13 @@ document.addEventListener('click', async (ev) => {
   if (r.ok) { toast(L(`${g.descripcion || g.nombre} cerrado.`, `${g.descripcion || g.nombre} closed.`)); S.lento.porCpu = S.lento.porCpu.filter((x) => x !== g); S.lento.porRam = S.lento.porRam.filter((x) => x !== g); render(); }
   else toast(L('No se pudo cerrar: ', 'Could not close: ') + (r.mensaje || ''), 'err');
 });
+
+// En "Deshacer y cuarentena": los ajustes de velocidad que están puestos, con un botón para quitarlos todos
+function svDeshacerHTML() {
+  const hechos = (S.segunda?.mejoras || []).filter((m) => m.tipo === 'ajuste' && m.aplicado && m.id !== 'paginacion' && SEGUNDA[m.id]);
+  if (!S.segunda) { setTimeout(() => loadSegunda().then(() => { if (S.view === 'deshacer') render(); }).catch(() => {}), 0); return ''; }
+  if (!hechos.length) return '';
+  return `<h2>${L('Ajustes de velocidad (Segunda vida)', 'Speed tweaks (Second life)')}</h2><div class="card"><p class="meta" style="margin-top:0">${L('Están puestos y se pueden quitar cuando quieras: vuelven a como estaban antes.', 'They are on and can be removed any time: they go back to how they were.')}</p>
+    <ul class="sv-hechos">${hechos.map((m) => `<li>${SEGUNDA[m.id][0]} ${L(SEGUNDA[m.id][1], SEGUNDA[m.id][2])}</li>`).join('')}</ul>
+    <button class="btn" data-sv-act="quitarTodo" ${S.busy ? 'disabled' : ''}>${L('Quitar todos los ajustes de velocidad', 'Remove all speed tweaks')}</button> <button class="btn ghost" data-nav="segunda">${L('Ir a Segunda vida', 'Go to Second life')}</button></div>`;
+}

@@ -212,3 +212,8 @@ body.rl-panel.ligero dialog::backdrop { backdrop-filter: none !important; }
 /* Teclado: los interruptores muestran el foco aunque la casilla real esté escondida */
 .switch input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
 body.ligero dialog::backdrop, body[data-motion="false"] dialog::backdrop { backdrop-filter: none !important; }
+.q-items { margin-top: 6px; font-size: 13px; }
+.q-items summary { cursor: pointer; color: var(--accent); }
+.q-items ul, .sv-hechos { margin: 6px 0 10px; padding-left: 18px; }
+.q-items code { word-break: break-all; font-size: 12px; }
+.sv-hechos li { margin: 3px 0; }

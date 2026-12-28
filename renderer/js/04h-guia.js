@@ -128,7 +128,8 @@ const GUIA = {
   deshacer: {
     que: ['Tu red de seguridad: aquí se guarda lo que RetroLimpia quitó por si quieres recuperarlo.', 'Your safety net: what RetroLimpia removed is kept here in case you want it back.'],
     para: [['Recuperar restos que fueron a la cuarentena.', 'Bring back leftovers that went to quarantine.'],
-      ['Volver a un punto de restauración de Windows si algo dejó de funcionar.', 'Go back to a Windows restore point if something stopped working.']],
+      ['Volver a un punto de restauración de Windows si algo dejó de funcionar.', 'Go back to a Windows restore point if something stopped working.'],
+      ['Quitar de golpe los ajustes de velocidad de Segunda vida.', 'Remove all Second life speed tweaks at once.']],
     pasos: [['Busca el lote por fecha y motivo.', 'Find the batch by date and reason.'],
       ['Pulsa "Restaurar" y Retro lo devuelve a su sitio.', 'Press "Restore" and Retro puts it back.']],
     seguro: ['La cuarentena se vacía sola pasados los días que elijas en Ajustes.', 'Quarantine empties itself after the days you choose in Settings.'],

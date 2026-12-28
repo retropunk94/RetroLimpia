@@ -172,3 +172,14 @@ body:not([data-motion="false"]) .sv-anillo { transition: background .6s; }
 .sv-fila .badge { margin-left: 6px; vertical-align: 1px; }
 @media (min-width: 1440px) { .sv-datos { grid-template-columns: repeat(6, 1fr); } }
 @media (max-width: 1439px) { .sv-datos { grid-template-columns: repeat(3, 1fr); } }
+
+/* =================== Acabo de formatear: perfiles =================== */
+.pf-perfiles { margin: 4px 0 4px 48px; }
+.pf-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.pf-chip { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--panel-2); color: var(--text); font-weight: 600; cursor: pointer; }
+.pf-chip span { font-size: 17px; line-height: 1; }
+.pf-chip small { font-size: 11px; color: var(--dim); background: var(--bg-2); border-radius: 999px; padding: 1px 7px; }
+.pf-chip.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--panel)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.pf-chip.on small { color: var(--text); }
+body:not([data-motion="false"]) .pf-chip { transition: transform .15s, background-color .15s, border-color .15s, box-shadow .2s; }
+body:not([data-motion="false"]) .pf-chip:active { transform: scale(.95); }

@@ -2,12 +2,16 @@
 // ============================================================ Asistente "Acabo de formatear"
 // Una lista de pasos en orden, explicada para alguien que no sabe nada de ordenadores.
 // Programas: solo los imprescindibles y conocidos, instalados en silencio con winget (oficial de Microsoft).
+// Todo es gratis, oficial y verificado en winget (nada de "optimizadores" milagro ni programas con publicidad).
 const CATALOGO = [
   ['Navegador', 'Browser', [
-    ['Brave.Brave', 'Brave', '🦁', 'Para entrar a internet, como Google Chrome, pero bloquea los anuncios y va más rápido. Si ya usas otro navegador, no hace falta.', 'To browse the internet, like Google Chrome, but it blocks ads and is faster. If you already use another browser, skip it.']]],
+    ['Brave.Brave', 'Brave', '🦁', 'Para entrar a internet, como Google Chrome, pero bloquea los anuncios y va más rápido. Si ya usas otro navegador, no hace falta.', 'To browse the internet, like Google Chrome, but it blocks ads and is faster. If you already use another browser, skip it.'],
+    ['Mozilla.Firefox', 'Firefox', '🦊', 'Navegador de una fundación sin ánimo de lucro, muy respetuoso con tu privacidad.', 'Browser from a non-profit foundation, very respectful of your privacy.'],
+    ['Google.Chrome', 'Google Chrome', '🌐', 'El navegador más usado. Si usas mucho Gmail o YouTube con tu cuenta de Google, es cómodo.', 'The most used browser. Handy if you use Gmail or YouTube with your Google account a lot.']]],
   ['Hablar con gente', 'Talk to people', [
     ['Discord.Discord', 'Discord', '💬', 'Chat de texto y de voz con amigos y comunidades. Muy usado para jugar en grupo.', 'Text and voice chat with friends and communities. Popular for gaming together.'],
     ['9NKSQGP7F2NH', 'WhatsApp', '📱', 'Tu WhatsApp del móvil, en la pantalla grande del PC.', 'Your phone WhatsApp, on the big PC screen.', 'msstore'],
+    ['Telegram.TelegramDesktop', 'Telegram', '✈️', 'Mensajería rápida, con grupos enormes y archivos grandes.', 'Fast messaging, with huge groups and big files.'],
     ['Zoom.Zoom', 'Zoom', '🎥', 'Videollamadas para clases o trabajo. Instálalo solo si te lo piden.', 'Video calls for school or work. Install it only if you need it.']]],
   ['Jugar', 'Games', [
     ['Valve.Steam', 'Steam', '🎮', 'La tienda de juegos más grande de PC. Aquí están tus juegos comprados.', 'The biggest PC game store. Your purchased games are here.'],
@@ -15,18 +19,64 @@ const CATALOGO = [
     ['ElectronicArts.EADesktop', 'EA app', '⚽', 'Para juegos de EA: FC (FIFA), Battlefield, Los Sims...', 'For EA games: FC (FIFA), Battlefield, The Sims...'],
     ['Ubisoft.Connect', 'Ubisoft Connect', '🗡️', 'Para juegos de Ubisoft: Assassin\'s Creed, Far Cry...', 'For Ubisoft games: Assassin\'s Creed, Far Cry...'],
     ['GOG.Galaxy', 'GOG Galaxy', '🌌', 'Tienda de juegos sin protecciones, con muchos clásicos.', 'DRM-free game store with lots of classics.'],
-    ['Blizzard.BattleNet', 'Battle.net', '❄️', 'Para juegos de Blizzard: World of Warcraft, Diablo, Overwatch, Call of Duty.', 'For Blizzard games: World of Warcraft, Diablo, Overwatch, Call of Duty.']]],
+    ['Blizzard.BattleNet', 'Battle.net', '❄️', 'Para juegos de Blizzard: World of Warcraft, Diablo, Overwatch, Call of Duty.', 'For Blizzard games: World of Warcraft, Diablo, Overwatch, Call of Duty.'],
+    ['Playnite.Playnite', 'Playnite', '🕹️', 'Junta todos tus juegos de todas las tiendas en una sola biblioteca bonita.', 'Puts all your games from every store in one nice library.']]],
+  ['Para que los juegos abran', 'So games can start', [
+    ['Microsoft.VCRedist.2015+.x64', 'Visual C++ (Microsoft)', '🧱', 'Piezas que casi todos los juegos necesitan. Si falta, salen errores como "falta MSVCP140.dll".', 'Parts almost every game needs. Without it you get errors like "MSVCP140.dll is missing".'],
+    ['Microsoft.DotNet.DesktopRuntime.8', '.NET Desktop (Microsoft)', '🧩', 'Lo piden muchos programas y lanzadores modernos para poder abrirse.', 'Many modern programs and launchers need it to open.']]],
+  ['Ver cómo va tu PC', 'Check how your PC is doing', [
+    ['Guru3D.Afterburner', 'MSI Afterburner', '📈', 'Muestra FPS, temperaturas y uso de la gráfica mientras juegas. Sirve con cualquier marca.', 'Shows FPS, temperatures and GPU usage while you play. Works with any brand.'],
+    ['REALiX.HWiNFO', 'HWiNFO', '🌡️', 'Todos los sensores del PC: temperaturas, voltajes y velocidad de los ventiladores.', 'Every PC sensor: temperatures, voltages and fan speeds.'],
+    ['CrystalDewWorld.CrystalDiskInfo', 'CrystalDiskInfo', '💿', 'Te avisa si un disco está empezando a fallar, antes de perder tus cosas.', 'Warns you if a drive is starting to fail, before you lose your stuff.']]],
+  ['Crear contenido', 'Create content', [
+    ['OBSProject.OBSStudio', 'OBS Studio', '🔴', 'Para grabar la pantalla o hacer directos en Twitch, YouTube o TikTok.', 'To record your screen or stream on Twitch, YouTube or TikTok.'],
+    ['KDE.Kdenlive', 'Kdenlive', '🎞️', 'Editor de vídeo completo y gratis: cortes, textos, transiciones.', 'Full free video editor: cuts, titles, transitions.'],
+    ['Audacity.Audacity', 'Audacity', '🎙️', 'Graba y limpia tu voz: quita ruido, corta y mejora el audio.', 'Record and clean your voice: remove noise, cut and improve audio.'],
+    ['GIMP.GIMP.3', 'GIMP', '🖌️', 'Editar fotos y hacer miniaturas, como Photoshop pero gratis.', 'Edit photos and make thumbnails, like Photoshop but free.'],
+    ['KDE.Krita', 'Krita', '🎨', 'Para dibujar y pintar en digital, ideal con tableta.', 'For digital drawing and painting, great with a tablet.'],
+    ['Inkscape.Inkscape', 'Inkscape', '✒️', 'Logos, iconos y diseños que se ven nítidos a cualquier tamaño.', 'Logos, icons and designs that look sharp at any size.'],
+    ['BlenderFoundation.Blender', 'Blender', '🧊', '3D profesional y gratis: modelar, animar y renderizar.', 'Free professional 3D: model, animate and render.'],
+    ['HandBrake.HandBrake', 'HandBrake', '🗜️', 'Hace los vídeos más pequeños sin que se vean peor, para compartirlos.', 'Makes videos smaller without looking worse, for sharing.']]],
   ['Música y vídeo', 'Music & video', [
     ['VideoLAN.VLC', 'VLC', '🎬', 'Abre CUALQUIER vídeo o música, aunque Windows diga que no puede. Imprescindible.', 'Plays ANY video or music, even when Windows says it cannot. A must.'],
-    ['9NCBCSZSJRSB', 'Spotify', '🎵', 'Música y pódcasts. Tiene versión gratis con anuncios.', 'Music and podcasts. Has a free version with ads.', 'msstore'],
-    ['OBSProject.OBSStudio', 'OBS Studio', '🔴', 'Para grabar la pantalla o hacer directos en Twitch, YouTube o TikTok.', 'To record your screen or stream on Twitch, YouTube or TikTok.']]],
+    ['9NCBCSZSJRSB', 'Spotify', '🎵', 'Música y pódcasts. Tiene versión gratis con anuncios.', 'Music and podcasts. Has a free version with ads.', 'msstore']]],
+  ['Estudiar y trabajar', 'Study & work', [
+    ['TheDocumentFoundation.LibreOffice', 'LibreOffice', '📝', 'Como Word, Excel y PowerPoint, pero gratis. Abre los archivos de Office.', 'Like Word, Excel and PowerPoint, but free. Opens Office files.'],
+    ['ONLYOFFICE.DesktopEditors', 'ONLYOFFICE', '📊', 'Otra alternativa gratis a Office, con un aspecto muy parecido al de Microsoft.', 'Another free Office alternative that looks very much like Microsoft’s.'],
+    ['Obsidian.Obsidian', 'Obsidian', '🗒️', 'Apuntes que se enlazan entre sí, guardados en tu PC.', 'Notes that link to each other, saved on your PC.'],
+    ['Notion.Notion', 'Notion', '📒', 'Apuntes, tareas y proyectos en un solo sitio, sincronizado en la nube.', 'Notes, tasks and projects in one place, synced to the cloud.'],
+    ['DigitalScholar.Zotero', 'Zotero', '📚', 'Guarda tus fuentes y hace la bibliografía de los trabajos sola.', 'Saves your sources and builds your bibliography automatically.'],
+    ['Anki.Anki', 'Anki', '🧠', 'Tarjetas para memorizar que te preguntan justo cuando lo vas a olvidar.', 'Flashcards that quiz you right before you would forget.'],
+    ['SumatraPDF.SumatraPDF', 'SumatraPDF', '📄', 'Abre PDFs al instante, mucho más ligero que Adobe Reader.', 'Opens PDFs instantly, much lighter than Adobe Reader.']]],
+  ['Programar', 'Coding', [
+    ['Microsoft.VisualStudioCode', 'Visual Studio Code', '💻', 'El editor de código más usado, con extensiones para cualquier lenguaje.', 'The most used code editor, with extensions for any language.'],
+    ['Git.Git', 'Git', '🌿', 'Guarda el historial de tu código y súbelo a GitHub.', 'Keeps your code history and pushes it to GitHub.'],
+    ['Python.Python.3.13', 'Python', '🐍', 'El lenguaje más fácil para empezar a programar.', 'The easiest language to start coding.'],
+    ['OpenJS.NodeJS.LTS', 'Node.js', '🟩', 'Para programar webs y herramientas con JavaScript.', 'To build websites and tools with JavaScript.'],
+    ['Notepad++.Notepad++', 'Notepad++', '📃', 'Un Bloc de notas con superpoderes, ligerísimo.', 'A Notepad with superpowers, super light.']]],
   ['Útiles para todos los días', 'Everyday tools', [
     ['7zip.7zip', '7-Zip', '🗜️', 'Abre archivos comprimidos (.zip, .rar, .7z) que te descargas. Imprescindible.', 'Opens compressed files (.zip, .rar, .7z) you download. A must.'],
-    ['SumatraPDF.SumatraPDF', 'SumatraPDF', '📄', 'Abre PDFs al instante, mucho más ligero que Adobe Reader.', 'Opens PDFs instantly, much lighter than Adobe Reader.'],
-    ['ShareX.ShareX', 'ShareX', '📸', 'Capturas de pantalla y grabaciones cortas con una tecla.', 'Screenshots and short recordings with one key.'],
     ['voidtools.Everything', 'Everything', '🔎', 'Encuentra cualquier archivo del PC al instante, mientras escribes.', 'Finds any file on your PC instantly, as you type.'],
+    ['ShareX.ShareX', 'ShareX', '📸', 'Capturas de pantalla y grabaciones cortas con una tecla.', 'Screenshots and short recordings with one key.'],
     ['Microsoft.PowerToys', 'PowerToys', '🧰', 'Herramientas extra de Microsoft: cambiar tamaño de fotos, selector de colores, atajos...', 'Extra Microsoft tools: resize photos, color picker, shortcuts...'],
-    ['TheDocumentFoundation.LibreOffice', 'LibreOffice', '📝', 'Como Word, Excel y PowerPoint, pero gratis. Abre los archivos de Office.', 'Like Word, Excel and PowerPoint, but free. Opens Office files.']]]
+    ['Bitwarden.Bitwarden', 'Bitwarden', '🔐', 'Guarda todas tus contraseñas con una sola clave maestra. Gratis y de código abierto.', 'Keeps all your passwords behind one master password. Free and open source.'],
+    ['LocalSend.LocalSend', 'LocalSend', '📲', 'Pasa fotos y archivos entre el móvil y el PC por tu wifi, sin cables ni nube.', 'Send photos and files between phone and PC over your wifi, no cables or cloud.'],
+    ['Ditto.Ditto', 'Ditto', '📋', 'Recuerda todo lo que copias para pegarlo después.', 'Remembers everything you copy so you can paste it later.']]]
+];
+// Paquetes por tipo de persona: marcan de golpe lo que suele necesitar (luego quitas o añades lo que quieras)
+const PERFILES = [
+  ['basico', '🙂', 'Lo básico', 'The basics', 'Navegar, ver vídeos, abrir PDFs y archivos comprimidos.', 'Browse, watch videos, open PDFs and compressed files.',
+    ['Brave.Brave', 'VideoLAN.VLC', '7zip.7zip', 'SumatraPDF.SumatraPDF', 'TheDocumentFoundation.LibreOffice']],
+  ['gamer', '🎮', 'Gamer', 'Gamer', 'Tiendas de juegos, lo que los juegos necesitan para abrir y ver FPS y temperaturas.', 'Game stores, what games need to start, and FPS and temperatures.',
+    ['Valve.Steam', 'EpicGames.EpicGamesLauncher', 'Discord.Discord', 'Microsoft.VCRedist.2015+.x64', 'Microsoft.DotNet.DesktopRuntime.8', 'Guru3D.Afterburner', 'VideoLAN.VLC', '7zip.7zip']],
+  ['creador', '🎬', 'Creador de contenido', 'Content creator', 'Grabar, hacer directos, editar vídeo, audio y miniaturas.', 'Record, stream, edit video, audio and thumbnails.',
+    ['OBSProject.OBSStudio', 'KDE.Kdenlive', 'Audacity.Audacity', 'GIMP.GIMP.3', 'HandBrake.HandBrake', 'ShareX.ShareX', 'VideoLAN.VLC', '7zip.7zip']],
+  ['estudiante', '📚', 'Estudiante', 'Student', 'Trabajos, apuntes, bibliografía, memorizar y clases en línea.', 'Assignments, notes, bibliography, memorizing and online classes.',
+    ['TheDocumentFoundation.LibreOffice', 'Obsidian.Obsidian', 'DigitalScholar.Zotero', 'Anki.Anki', 'SumatraPDF.SumatraPDF', 'Zoom.Zoom', '7zip.7zip']],
+  ['oficina', '💼', 'Oficina y productividad', 'Office & productivity', 'Documentos, contraseñas seguras, videollamadas y encontrar todo rápido.', 'Documents, safe passwords, video calls and finding everything fast.',
+    ['ONLYOFFICE.DesktopEditors', 'Bitwarden.Bitwarden', 'Zoom.Zoom', 'SumatraPDF.SumatraPDF', 'Microsoft.PowerToys', 'voidtools.Everything', 'Ditto.Ditto', '7zip.7zip']],
+  ['programador', '💻', 'Programador', 'Developer', 'Editor de código, Git, Python y Node listos para empezar.', 'Code editor, Git, Python and Node ready to go.',
+    ['Microsoft.VisualStudioCode', 'Git.Git', 'Python.Python.3.13', 'OpenJS.NodeJS.LTS', 'Notepad++.Notepad++', 'Microsoft.PowerToys', 'voidtools.Everything', '7zip.7zip']],
 ];
 const IMPRESCINDIBLES = new Set(['VideoLAN.VLC', '7zip.7zip']);
 const FORM_GPU = [['NVIDIA', 'https://www.nvidia.com/es-es/software/nvidia-app/'], ['AMD', 'https://www.amd.com/es/support/download/drivers.html'], ['Intel', 'https://www.intel.es/content/www/es/es/support/detect.html']];
@@ -40,6 +90,22 @@ const PASOS = [
   ['punto', '💾', 'Guardar este momento', 'Save this moment', 'Crea un punto de restauración: si algún día algo se rompe, puedes volver a este PC recién configurado.', 'Creates a restore point: if something ever breaks, you can go back to this freshly set-up PC.']
 ];
 
+function formPerfilesHTML() {
+  const on = S.formPerfiles || new Set();
+  return `<div class="pf-perfiles"><div class="meta">${L('¿Para qué usas el PC? Elige uno o varios y marco lo que suele hacer falta. Todo es gratis y oficial.', 'What do you use the PC for? Pick one or more and I tick what is usually needed. Everything is free and official.')}</div>
+    <div class="pf-chips">${PERFILES.map(([id, emo, es, en, des, den, ids]) => `<button class="pf-chip ${on.has(id) ? 'on' : ''}" data-form-perfil="${id}" aria-pressed="${on.has(id)}" title="${esc(L(des, den))}"><span>${emo}</span>${L(es, en)}<small>${ids.length}</small></button>`).join('')}</div></div>`;
+}
+function formPerfil(id) {
+  const on = S.formPerfiles = S.formPerfiles || new Set(), sel = formSel();
+  const ids = (PERFILES.find((p) => p[0] === id) || [])[6] || [];
+  if (on.has(id)) {
+    on.delete(id);
+    const siguen = new Set([...on].flatMap((k) => PERFILES.find((p) => p[0] === k)[6]));
+    ids.forEach((x) => { if (!siguen.has(x) && !IMPRESCINDIBLES.has(x)) sel.delete(x); });
+  } else { on.add(id); ids.forEach((x) => sel.add(x)); }
+  render();
+}
+document.addEventListener('click', (ev) => { const b = ev.target.closest?.('[data-form-perfil]'); if (b) formPerfil(b.dataset.formPerfil); });
 function formSel() { if (!S.formSel) S.formSel = new Set(IMPRESCINDIBLES); return S.formSel; }
 function formHecho() { return obj(S.settings.formateoPasos); }
 
@@ -50,7 +116,7 @@ function viewFormateo() {
   const cuerpos = {
     drivers: `<div class="pf-acc"><button class="btn" data-form-ir="drivers">${L('Revisar drivers', 'Check drivers')}</button><span class="meta">${L('Tarjeta gráfica: mejor su programa oficial →', 'Graphics card: best with its official app →')}</span>${FORM_GPU.map(([n, u]) => `<button class="btn small ghost" data-open="${u}">${n}</button>`).join('')}</div>`,
     windows: `<div class="pf-acc"><button class="btn" data-form-ir="actualizaciones">${L('Buscar actualizaciones', 'Search updates')}</button></div>`,
-    programas: `<div class="catalogo">${CATALOGO.map(([ces, cen, items]) => `<div class="cat"><div class="cat-t">${L(ces, cen)}</div>${items.map(([id, nombre, ico, des, den]) => `<label class="prog ${sel.has(id) ? 'on' : ''}"><input type="checkbox" class="check" data-form-prog="${id}" ${sel.has(id) ? 'checked' : ''}><span class="pi">${ico}</span><div class="grow"><b>${nombre}</b>${IMPRESCINDIBLES.has(id) ? ` <span class="badge verde">${L('Imprescindible', 'Must have')}</span>` : ''}<div class="note">${L(des, den)}</div></div></label>`).join('')}</div>`).join('')}</div>
+    programas: `${formPerfilesHTML()}<div class="catalogo">${CATALOGO.map(([ces, cen, items]) => `<div class="cat"><div class="cat-t">${L(ces, cen)}</div>${items.map(([id, nombre, ico, des, den]) => `<label class="prog ${sel.has(id) ? 'on' : ''}"><input type="checkbox" class="check" data-form-prog="${id}" ${sel.has(id) ? 'checked' : ''}><span class="pi">${ico}</span><div class="grow"><b>${nombre}</b>${IMPRESCINDIBLES.has(id) ? ` <span class="badge verde">${L('Imprescindible', 'Must have')}</span>` : ''}<div class="note">${L(des, den)}</div></div></label>`).join('')}</div>`).join('')}</div>
       <div class="pf-acc"><button class="btn primary" data-act="formInstalar" ${!sel.size || S.busy ? 'disabled' : ''}>${L(`Instalar ${sel.size} programa(s)`, `Install ${sel.size} program(s)`)}</button><span class="meta">${L('Se descargan de sus webs oficiales. Lo que ya tengas instalado se salta.', 'Downloaded from their official sources. Anything already installed is skipped.')}</span></div>`,
     bloatware: `<div class="pf-acc"><button class="btn" data-form-ir="programas">${L('Ver qué trae Windows', 'See Windows extras')}</button></div>`,
     privacidad: `<div class="pf-acc"><button class="btn" data-act="formPriv" ${S.busy ? 'disabled' : ''}>${L('Apagar lo recomendado', 'Turn off the recommended')}</button></div>`,

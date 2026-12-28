@@ -73,6 +73,14 @@
     setTimeout(() => el.classList.remove('rl-entra'), 600);
   }
 
+  // Lectores de pantalla: los interruptores sin nombre toman el título de su fila
+  function etiquetar(raiz) {
+    raiz.querySelectorAll?.('.switch input:not([aria-label]), .row input.check:not([aria-label])').forEach((i) => {
+      const fila = i.closest('.row, .setting, li') || i.closest('label');
+      const t = fila?.querySelector('b, .name')?.textContent?.trim();
+      if (t) i.setAttribute('aria-label', t);
+    });
+  }
   // Suite: render() reemplaza #main entero. Solo animamos cuando cambia de sección,
   // no en cada refresco de progreso (eso haría parpadear la pantalla).
   let vistaAnterior = null;
@@ -84,6 +92,7 @@
       const v = main.querySelector('.view');
       if (vista !== vistaAnterior) { vistaAnterior = vista; entrar(v); }
       contarTodo(main);
+      etiquetar(main);
     }).observe(main, { childList: true });
   }
 

@@ -1,4 +1,11 @@
 'use strict';
+// Rastros en Windows (no en el disco): claves y valores del registro y tareas programadas
+const esRastro = (x) => ['registro', 'valor', 'tarea'].includes(x.tipo);
+function rutaBonita(x) {
+  if (x.tipo === 'valor') { const [k, n] = String(x.ruta).split('|'); return esc(k) + ' → <b>' + esc(n) + '</b>'; }
+  if (x.tipo === 'tarea') return L('Tarea programada: ', 'Scheduled task: ') + esc(x.ruta);
+  return esc(x.ruta);
+}
 // ============================================================ Ventana de seguimiento al desinstalar
 // Enseña en vivo qué hace RetroLimpia y dónde (rutas reales), y al final si quedó algo en el registro.
 function monStart(list) {
@@ -30,9 +37,9 @@ function monSummary(it) {
   const regTxt = !reg.length && r.registroLimpio
     ? `<div class="mon-sum good">✔ <b>${L('Registro limpio:', 'Registry clean:')}</b> ${L('no quedó ninguna entrada del programa.', 'no entries of the program remain.')}</div>`
     : regAllMoved
-    ? `<div class="mon-sum good">✔ <b>${L('Registro limpio:', 'Registry clean:')}</b> ${L(`el programa dejó ${reg.length} entrada(s) y se movieron a la cuarentena.`, `the program left ${reg.length} entr(ies), moved to quarantine.`)}<ul>${reg.map((x) => `<li><code>${esc(x.ruta)}</code></li>`).join('')}</ul></div>`
+    ? `<div class="mon-sum good">✔ <b>${L('Registro limpio:', 'Registry clean:')}</b> ${L(`el programa dejó ${reg.length} entrada(s) y se movieron a la cuarentena.`, `the program left ${reg.length} entr(ies), moved to quarantine.`)}<ul>${reg.map((x) => `<li><code>${rutaBonita(x)}</code></li>`).join('')}</ul></div>`
     : `<div class="mon-sum warn">⚠ <b>${L(`Quedaron ${reg.length + (r.registroLimpio ? 0 : 1)} entrada(s) en el registro`, `${reg.length + (r.registroLimpio ? 0 : 1)} registry entries remained`)}</b>
-        <ul>${reg.map((x) => `<li><code>${esc(x.ruta)}</code> · ${x.movido ? `<span class="ok">${L('movida a la cuarentena ✔', 'moved to quarantine ✔')}</span>` : `<span class="warn">${L('pendiente de que lo revises', 'waiting for your review')}</span>`}</li>`).join('')}
+        <ul>${reg.map((x) => `<li><code>${rutaBonita(x)}</code> · ${x.movido ? `<span class="ok">${L('movida a la cuarentena ✔', 'moved to quarantine ✔')}</span>` : `<span class="warn">${L('pendiente de que lo revises', 'waiting for your review')}</span>`}</li>`).join('')}
         ${r.registroLimpio ? '' : `<li><code>${esc(r.clave || '')}</code> · ${L('su entrada de desinstalación', 'its uninstall entry')}</li>`}</ul></div>`;
   const disco = r.archivos || [];
   const discoTxt = disco.length ? `<div class="mon-sum ${disco.every((x) => x.movido) ? 'good' : 'warn'}">${disco.every((x) => x.movido) ? '✔' : '⚠'} <b>${L(`${disco.length} resto(s) en disco`, `${disco.length} leftover(s) on disk`)}</b>
@@ -133,10 +140,10 @@ async function uninstallPrograms(list, motivo) {
         if (q.id) it.res.cuarentena = q.carpeta || q.id;
       } else dudosos.unshift(...altos);
       const mark = (x) => ({ ...x, movido: movidos.some((m) => m.ruta === x.ruta) });
-      it.res.regRestos = restos.filter((x) => x.tipo === 'registro').map(mark);
+      it.res.regRestos = restos.filter((x) => esRastro(x)).map(mark);
       // Si la entrada de desinstalación quedó (pasa con Steam) y se movió a la cuarentena, el registro quedó limpio
       if (!it.res.registroLimpio && it.res.regRestos.some((x) => x.movido && x.ruta === p.clave)) it.res.registroLimpio = true;
-      it.res.archivos = restos.filter((x) => x.tipo !== 'registro').map(mark);
+      it.res.archivos = restos.filter((x) => !esRastro(x)).map(mark);
       if (dudosos.length) res.dudosos.push({ programa: p.nombre, restos: dudosos.map((d) => ({ ...d, elegido: d.confianza === 'alta' })) });
     }
     it.estado = 'ok'; renderMonitor();
@@ -368,7 +375,7 @@ async function monForzar(i) {
     const q = obj(await rl.run('cuarentena', { accion: 'mover', items, motivo: L('Quitado a la fuerza: ', 'Force removed: ') + p.nombre }));
     const fallidos = arr(q.fallidos).map((f) => f.ruta);
     const mark = (x) => ({ ...x, movido: !fallidos.includes(x.ruta) });
-    it.res = { ...it.res, ok: !fallidos.includes(p.clave), metodo: 'forzado', puedeForzar: false, regRestos: items.filter((x) => x.tipo === 'registro').map(mark), archivos: items.filter((x) => x.tipo !== 'registro').map(mark), registroLimpio: !fallidos.includes(p.clave) };
+    it.res = { ...it.res, ok: !fallidos.includes(p.clave), metodo: 'forzado', puedeForzar: false, regRestos: items.filter((x) => esRastro(x)).map(mark), archivos: items.filter((x) => !esRastro(x)).map(mark), registroLimpio: !fallidos.includes(p.clave) };
     if (q.id) it.res.cuarentena = q.carpeta || q.id;
     it.estado = it.res.ok ? 'ok' : 'err';
     if (it.res.ok) { ganar('desinstalados', 1); toast(L(`${it.nombre} quitado. Está en la cuarentena por si acaso.`, `${it.nombre} removed. It is in quarantine just in case.`)); }

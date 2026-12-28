@@ -38,7 +38,29 @@ switch ($p.accion) {
             $i++
             Send-Progress ([int](100 * $i / [Math]::Max(1, $items.Count))) ('Guardando en cuarentena: ' + $it.ruta) ('Quarantining: ' + $it.ruta)
             $dest = Join-Path $dir ('{0:D3}' -f $i)
-            if ($it.tipo -eq 'registro') {
+            if ($it.tipo -eq 'valor') {
+                # Un solo valor del registro (p. ej. un programa que arrancaba solo): se guarda tal cual en JSON
+                $k, $n = ([string]$it.ruta) -split '\|', 2
+                try {
+                    $item = Get-Item -LiteralPath ('Registry::' + $k) -ErrorAction Stop
+                    $kind = [string]$item.GetValueKind($n)
+                    $raw = $item.GetValue($n, $null, 'DoNotExpandEnvironmentNames')
+                    $data = if ($raw -is [byte[]]) { [Convert]::ToBase64String($raw) } else { $raw }
+                    [IO.File]::WriteAllText($dest + '.json', (@{ clave = $k; nombre = $n; tipo = $kind; dato = $data } | ConvertTo-Json -Depth 4))
+                    Remove-ItemProperty -LiteralPath ('Registry::' + $k) -Name $n -ErrorAction Stop
+                    $saved.Add(@{ tipo = 'valor'; origen = $it.ruta; guardado = $dest + '.json'; tamano = 0 })
+                    Send-Log 'ok' 'Valor del registro copiado a la cuarentena y borrado' 'Registry value backed up to quarantine and removed' $it.ruta
+                } catch { $failed.Add(@{ ruta = $it.ruta; error = $_.Exception.Message }) }
+            } elseif ($it.tipo -eq 'tarea') {
+                # Tarea programada: se exporta su XML y se quita
+                $tp = ([string]$it.ruta).Substring(0, ([string]$it.ruta).LastIndexOf('\') + 1); $tn = Split-Path -Leaf ([string]$it.ruta)
+                try {
+                    [IO.File]::WriteAllText($dest + '.xml', (Export-ScheduledTask -TaskPath $tp -TaskName $tn -ErrorAction Stop))
+                    Unregister-ScheduledTask -TaskPath $tp -TaskName $tn -Confirm:$false -ErrorAction Stop
+                    $saved.Add(@{ tipo = 'tarea'; origen = $it.ruta; guardado = $dest + '.xml'; tamano = 0 })
+                    Send-Log 'ok' 'Tarea programada guardada en la cuarentena y quitada' 'Scheduled task saved to quarantine and removed' $it.ruta
+                } catch { $failed.Add(@{ ruta = $it.ruta; error = $_.Exception.Message }) }
+            } elseif ($it.tipo -eq 'registro') {
                 $regFile = $dest + '.reg'
                 $null = & reg.exe export $it.ruta $regFile /y 2>&1
                 if ((Test-Path -LiteralPath $regFile)) {
@@ -94,13 +116,27 @@ switch ($p.accion) {
             $savedPath=[IO.Path]::GetFullPath([string]$it.guardado)
             $source=Get-Item -LiteralPath $savedPath -Force -ErrorAction SilentlyContinue
             if (-not $source -or ($source.Attributes -band [IO.FileAttributes]::ReparsePoint)) { $bad++; continue }
-            if ($it.tipo -eq 'registro') {
-                if ((Split-Path -Parent $savedPath) -ne $dir -or (Split-Path -Leaf $savedPath) -notmatch '^\d{3,}\.reg$') { $bad++; continue }
+            $ext = @{ registro = 'reg'; valor = 'json'; tarea = 'xml' }[[string]$it.tipo]
+            if ($ext) {
+                if ((Split-Path -Parent $savedPath) -ne $dir -or (Split-Path -Leaf $savedPath) -notmatch ('^\d{3,}\.' + $ext + '$')) { $bad++; continue }
             } else {
                 $slot=Split-Path -Parent $savedPath
                 if ((Split-Path -Parent $slot) -ne $dir -or (Split-Path -Leaf $slot) -notmatch '^\d{3,}$' -or (Split-Path -Leaf $savedPath) -ne (Split-Path -Leaf $it.origen)) { $bad++; continue }
             }
-            if ($it.tipo -eq 'registro') {
+            if ($it.tipo -eq 'valor') {
+                try {
+                    $v = Get-Content -LiteralPath $savedPath -Raw -Encoding UTF8 | ConvertFrom-Json
+                    $rk = 'Registry::' + $v.clave
+                    if ($null -ne (Get-Item -LiteralPath $rk -ErrorAction SilentlyContinue | ForEach-Object { $_.GetValue($v.nombre) })) { $bad++; continue }
+                    if (-not (Test-Path -LiteralPath $rk)) { New-Item -Path $rk -Force -ErrorAction Stop | Out-Null }
+                    $dato = switch ($v.tipo) { 'Binary' { [Convert]::FromBase64String([string]$v.dato) } 'MultiString' { [string[]]@($v.dato) } 'DWord' { [int]$v.dato } 'QWord' { [long]$v.dato } default { [string]$v.dato } }
+                    New-ItemProperty -LiteralPath $rk -Name $v.nombre -PropertyType $v.tipo -Value $dato -Force -ErrorAction Stop | Out-Null
+                    $ok++; [void]$pending.Remove($it)
+                } catch { $bad++ }
+            } elseif ($it.tipo -eq 'tarea') {
+                $tp = ([string]$it.origen).Substring(0, ([string]$it.origen).LastIndexOf('\') + 1); $tn = Split-Path -Leaf ([string]$it.origen)
+                try { Register-ScheduledTask -Xml (Get-Content -LiteralPath $savedPath -Raw) -TaskPath $tp -TaskName $tn -ErrorAction Stop | Out-Null; $ok++; [void]$pending.Remove($it) } catch { $bad++ }
+            } elseif ($it.tipo -eq 'registro') {
                 if (Test-Path -LiteralPath ('Registry::' + $it.origen)) { $bad++; continue }
                 $null = & reg.exe import $it.guardado 2>&1
                 if ($LASTEXITCODE -eq 0) { $ok++; [void]$pending.Remove($it) } else { $bad++ }

@@ -53,21 +53,25 @@ function Set-Reg($x, $valor, $tipo) {
     $dato = switch ($tipo) { 'Binary' { [Convert]::FromBase64String([string]$valor) } 'String' { [string]$valor } default { [int]$valor } }
     New-ItemProperty -LiteralPath $x.k -Name $x.n -PropertyType $tipo -Value $dato -Force -ErrorAction Stop | Out-Null
 }
-function Get-Servicio($n) { try { Get-CimInstance Win32_Service -Filter "Name='$n'" -ErrorAction Stop } catch { $null } }
+# StartMode como Win32_Service (Auto, Manual, Disabled), pero mucho más rápido
+function Get-Servicio($n) { $s = Get-Service -Name $n -ErrorAction SilentlyContinue; if (-not $s) { return $null }; [pscustomobject]@{ StartMode = $(switch ([string]$s.StartType) { 'Automatic' { 'Auto' } 'Disabled' { 'Disabled' } default { 'Manual' } }) } }
 function Get-PlanActivo { $t = (powercfg /getactivescheme) 2>$null | Out-String; if ($t -match '([0-9a-f]{8}-[0-9a-f-]{27})') { $Matches[1] } else { '' } }
 
 # ---------------- Qué tiene este PC ----------------
 function Get-Equipo {
     $cs = Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue
     $os = Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue
-    $cpu = Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1
+    # Procesador y disco por el camino rápido (Win32_Processor y Get-Partition tardan más de un segundo cada uno)
+    $cpuNombre = [string](Get-ItemProperty 'HKLM:\HARDWARE\DESCRIPTION\System\CentralProcessor\0' -ErrorAction SilentlyContinue).ProcessorNameString
     $ram = [Math]::Round([double]$cs.TotalPhysicalMemory / 1GB, 1)
     $libreRam = [Math]::Round([double]$os.FreePhysicalMemory / 1MB, 1)
     $disco = 'desconocido'
     try {
-        $num = (Get-Partition -DriveLetter $env:SystemDrive.Substring(0, 1) -ErrorAction Stop).DiskNumber
-        $pd = Get-PhysicalDisk -ErrorAction Stop | Where-Object { [string]$_.DeviceId -eq [string]$num } | Select-Object -First 1
-        if ($pd) { $disco = if ([string]$pd.MediaType -eq 'HDD') { 'HDD' } elseif ([string]$pd.MediaType -eq 'SSD' -or [string]$pd.BusType -eq 'NVMe') { 'SSD' } else { 'desconocido' } }
+        $ns = 'root\Microsoft\Windows\Storage'
+        $part = Get-CimInstance -Namespace $ns -ClassName MSFT_Partition -Filter ("DriveLetter='" + $env:SystemDrive.Substring(0, 1) + "'") -ErrorAction Stop | Select-Object -First 1
+        $pd = Get-CimInstance -Namespace $ns -ClassName MSFT_PhysicalDisk -Filter ("DeviceId='" + $part.DiskNumber + "'") -ErrorAction Stop | Select-Object -First 1
+        # MediaType: 3 = HDD, 4 = SSD. BusType 17 = NVMe (siempre SSD)
+        if ($pd) { $disco = if ([int]$pd.MediaType -eq 3) { 'HDD' } elseif ([int]$pd.MediaType -eq 4 -or [int]$pd.BusType -eq 17) { 'SSD' } else { 'desconocido' } }
     } catch {}
     $vol = Get-CimInstance Win32_LogicalDisk -Filter ("DeviceID='" + $env:SystemDrive + "'") -ErrorAction SilentlyContinue
     $libre = if ($vol.Size) { [Math]::Round(100 * $vol.FreeSpace / $vol.Size) } else { 100 }
@@ -79,12 +83,12 @@ function Get-Equipo {
         $k = "$($h):\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\$s"
         try { $it = Get-Item -LiteralPath $k -ErrorAction Stop; foreach ($n in $it.GetValueNames()) { $b = $it.GetValue($n); if ($b -is [byte[]] -and $b.Length -and ($b[0] -band 1)) { $apagados[($n -replace '\.lnk$', '')] = 1 } } } catch {} } }
     $arranque = @(Get-CimInstance Win32_StartupCommand -ErrorAction SilentlyContinue | Where-Object { -not $apagados.ContainsKey(($_.Name -replace '\.lnk$', '')) }).Count
-    $nucleos = [int]$cpu.NumberOfLogicalProcessors
+    $nucleos = [Environment]::ProcessorCount
     # Perfil: viejita (poca memoria, disco mecánico o 2 núcleos), modesta o potente
     $perfil = if ($ram -le 4.5 -or $disco -eq 'HDD' -or $nucleos -le 2) { 'viejita' } elseif ($ram -le 8.5 -or $nucleos -le 4) { 'modesta' } else { 'potente' }
     [pscustomobject]@{
         ram = $ram; ramLibre = $libreRam; disco = $disco; libre = $libre; libreGB = [Math]::Round([double]$vol.FreeSpace / 1GB, 1)
-        cpu = ([string]$cpu.Name).Trim(); nucleos = $nucleos; windows = [string]$os.Caption; build = [int]$os.BuildNumber
+        cpu = $cpuNombre.Trim(); nucleos = $nucleos; windows = [string]$os.Caption; build = [int]$os.BuildNumber
         portatil = $bateria; dias = $dias; arranque = $arranque; perfil = $perfil; admin = $esAdmin
         plan = (Get-PlanActivo)
     }

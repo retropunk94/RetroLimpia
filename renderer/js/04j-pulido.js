@@ -29,6 +29,8 @@
       a = /^#[a-f0-9]{6}$/i.test(st.accent || '') && !(nuevo && st.accent.toLowerCase() === '#9e8aff') ? st.accent : base;
     } catch (_) {}
     document.body.dataset.theme = t;
+    // Modo ligero (PCs modestos): sin animaciones ni estela, igual que en Todas las herramientas
+    try { const info = await window.rl?.info?.(); const m = s?.modoLigero || 'auto'; document.body.classList.toggle('ligero', m === 'on' || (m !== 'off' && !!info?.equipoLimitado)); } catch (_) {}
     window.rlCursor?.set(s?.studio?.cursor !== false && s?.mascota !== 'off');
     document.body.style.setProperty('--accent', a);
   }

@@ -215,7 +215,9 @@ function cleanSummary() {
   };
   const hints = {
     navegadores:L('Cierra Chrome, Edge, Brave o Firefox.', 'Close Chrome, Edge, Brave or Firefox.'),
-    shaders:L('Cierra los juegos. La caché gráfica se vuelve a crear.', 'Close games. Graphics caches rebuild.'),
+    shaders:L('El driver de la gráfica usa parte de esta caché aunque no estés jugando: se suelta al reiniciar. Tras limpiarla, Windows la vuelve a crear poco a poco.', 'The graphics driver uses part of this cache even when you are not playing: it is released after a restart. After cleaning, Windows rebuilds it bit by bit.'),
+    temp_usuario:L('Lo que queda lo está usando un programa abierto ahora mismo. Es normal.', 'What is left is being used by an open program right now. This is normal.'),
+    temp_windows:L('Lo que queda lo está usando Windows ahora mismo. Es normal.', 'What is left is being used by Windows right now. This is normal.'),
     launchers:L('Cierra Steam, Battle.net y Discord.', 'Close Steam, Battle.net and Discord.')
   };
   const lines = arr(result.categorias).map(r => {
@@ -226,7 +228,7 @@ function cleanSummary() {
     <br>${esc(reasons.join(' · '))} ${bytes ? hints[r.id] || (r.motivos?.busy ? L('Cierra las aplicaciones que usan estos archivos.', 'Close apps using these files.') : '') : ''}</p>`;
   });
   return `<section class="card" role="status"><h3>${L('Espacio liberado','Freed space')} · ${fmtBytes(result.liberado)}</h3>
-    ${lines.join('')}<p class="meta">${L('La nueva medición puede incluir archivos recién creados.', 'The new scan may include newly created files.')}</p>
+    ${lines.join('')}<p class="meta">💡 ${L('Es normal que quede algo: son archivos que Windows o un programa abierto están usando en este momento, y algunos se crean de nuevo al instante. No es un fallo. Si quieres llegar más lejos, cierra los programas (o reinicia) y vuelve a limpiar.', 'It is normal for some to remain: they are files Windows or an open program is using right now, and some are recreated instantly. It is not a bug. To go further, close programs (or restart) and clean again.')}</p>
     ${cleanPending().length ? `<button class="btn ghost" data-act="retryCleanup">${L('Reintentar categorías con omisiones', 'Retry skipped categories')}</button>` : ''}</section>`;
 }
 

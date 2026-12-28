@@ -225,7 +225,7 @@ function cleanSummary() {
     const reasons = Object.entries(r.motivos || {}).map(([k,n]) => (names[k] || names.other)+' × '+n);
     const title = JUNK[r.id];
     return `<p><b>${esc(title ? L(title[0],title[1]) : r.id)}</b> · ${fmtBytes(r.liberado)} ${L('liberados','freed')} · ${bytes == null ? '—' : fmtBytes(bytes)} ${L('ahora','now')}
-    <br>${esc(reasons.join(' · '))} ${bytes ? hints[r.id] || (r.motivos?.busy ? L('Cierra las aplicaciones que usan estos archivos.', 'Close apps using these files.') : '') : ''}</p>`;
+    <br>${esc(reasons.join(' · '))} ${bytes ? hints[r.id] || (r.motivos?.busy ? L('Cierra las aplicaciones que usan estos archivos.', 'Close apps using these files.') : '') : ''}${r.motivos?.access && !S.info.esAdmin ? ' ' + L('Parte de esto solo se puede borrar abriendo RetroLimpia como administrador.', 'Part of this can only be deleted by running RetroLimpia as administrator.') + (rl.admin ? ` <button class="link" data-act="rlAdmin">${L('Reabrir como administrador', 'Reopen as administrator')}</button>` : '') : ''}</p>`;
   });
   return `<section class="card" role="status"><h3>${L('Espacio liberado','Freed space')} · ${fmtBytes(result.liberado)}</h3>
     ${lines.join('')}<p class="meta">💡 ${L('Es normal que quede algo: son archivos que Windows o un programa abierto están usando en este momento, y algunos se crean de nuevo al instante. No es un fallo. Si quieres llegar más lejos, cierra los programas (o reinicia) y vuelve a limpiar.', 'It is normal for some to remain: they are files Windows or an open program is using right now, and some are recreated instantly. It is not a bug. To go further, close programs (or restart) and clean again.')}</p>

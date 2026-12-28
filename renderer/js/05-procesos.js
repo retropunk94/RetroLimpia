@@ -159,7 +159,7 @@ function viewAjustes() {
 
 // Cada pestaña carga lo suyo en segundo plano, sin bloquear a las demás.
 // Puedes cambiar de pestaña cuando quieras: la carga sigue y al volver ya está lista.
-const VIEW_SCRIPTS = { programas: ['programas', 'inicio'], limpieza: ['limpieza'], arranque: ['inicio'], hardware: ['hardware'], drivers: ['drivers', 'hardware'], actualizaciones: ['actualizaciones'], deshacer: ['cuarentena', 'restauracion'] };
+const VIEW_SCRIPTS = { segunda: ['segundavida'], programas: ['programas', 'inicio'], limpieza: ['limpieza'], arranque: ['inicio'], hardware: ['hardware'], drivers: ['drivers', 'hardware'], actualizaciones: ['actualizaciones'], deshacer: ['cuarentena', 'restauracion'] };
 const cleanErr = (e) => String((e && e.message) || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, '').slice(0, 300);
 function bgScriptActive(script) { return Object.values(S.loads || {}).some((l) => (l.scripts || []).includes(script)); }
 function loadCardHTML(title) {

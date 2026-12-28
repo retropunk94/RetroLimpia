@@ -80,14 +80,23 @@ const click = (k) => $('[data-six="' + k + '"]').click();
       .order.length,
     13,
   );
-  assert.equal(s.validate({ accent: "url(x)" }).accent, "#9e8aff");
+  assert.equal(s.validate({ accent: "url(x)" }).accent, "#ff4fa3");
+  // Diseño 2: quien tenía Nova con su violeta pasa a Grafito; quien eligió otro tema o color lo conserva
+  assert.equal(s.validate({ theme: "nova", accent: "#9e8aff" }).theme, "grafito");
+  assert.equal(s.validate({ theme: "oled", accent: "#123456" }).accent, "#123456");
+  assert.equal(s.validate({ theme: "nova", accent: "#9e8aff", design: 2 }).theme, "nova");
   assert.ok(s.needsTour());
   assert.match(s.tour([],true)[0][2], /desde cero/);
   assert.match(s.tour([],true)[0][4], /mucho más potente/);
   w.S.settings.tourVersion = "6.0.0";
   assert.ok(!s.needsTour());
+  w.S.settings.tourVisto = true;
   w.S.info.version = "6.0.1";
+  assert.ok(!s.needsTour(), "una actualización sin novedades no enseña tour");
+  w.S.info.version = "6.0.5";
   assert.ok(s.needsTour());
+  assert.match(s.tour([], true)[0][2], /Novedades/);
+  w.S.info.version = "6.0.1";
   s.paint();
   s.show("studio");
   for (const [key, value] of [

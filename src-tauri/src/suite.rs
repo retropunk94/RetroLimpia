@@ -55,6 +55,9 @@ fn code(name: &str, action: &str) -> Result<(&'static str, bool), String> {
         ("restauracion", "listar" | "crear" | "abrir") => {
             (module!("restauracion"), action == "listar")
         }
+        ("segundavida", "analizar" | "aplicar" | "restaurar") => {
+            (module!("segundavida"), action == "analizar")
+        }
         ("privacidad", "listar" | "aplicar" | "restaurar") => {
             (module!("privacidad"), action == "listar")
         }
@@ -333,6 +336,7 @@ fn module_syntax() {
         ("restauracion", "listar"),
         ("inicio", "listar"),
         ("privacidad", "listar"),
+        ("segundavida", "analizar"),
         ("modojuego", "estado"),
         ("cuarentena", "listar"),
     ] {
@@ -354,6 +358,7 @@ fn module_reads() {
         ("inicio", "listar", "elementos"),
         ("procesos", "listar", "procesos"),
         ("privacidad", "listar", "ajustes"),
+        ("segundavida", "analizar", "mejoras"),
         ("programas", "", "programas"),
         ("drivers", "revisar", "drivers"),
         ("limpieza", "analizar", "categorias"),

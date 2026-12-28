@@ -1,6 +1,7 @@
 'use strict';
 // ============================================================ Vistas
 const ICONS = {
+  segunda: '<path d="M12 2c3.5 2.2 5 5.6 5 9.4L14.6 16H9.4L7 11.4C7 7.6 8.5 4.2 12 2z"/><circle cx="12" cy="9" r="1.8"/><path d="M9.4 16L7 20l3.2-1.2M14.6 16l2.4 4-3.2-1.2M12 18v4"/>',
   formateo: '<path d="M12 3l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L4.8 8.3l5-.7z"/>',
   juego: '<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1"/><circle cx="18" cy="13.5" r="1"/>',
   privacidad: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
@@ -17,6 +18,7 @@ const ICONS = {
 };
 const NAV = [
   ['inicio', 'Revisar mi PC', 'Check my PC'],
+  ['segunda', 'Segunda vida', 'Second life'],
   ['programas', 'Programas y bloatware', 'Programs & bloatware'],
   ['limpieza', 'Limpieza', 'Cleanup'],
   ['arranque', 'Arranque de Windows', 'Windows startup'],

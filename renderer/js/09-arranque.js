@@ -12,6 +12,8 @@
   else if (!S.settings.tourVisto) startTour();
   else if (window.six?.needsTour()) startTour(true);
   else if (!S.settings.recordatoriosPreguntado) showReminders();
+  // Actualización sin novedades que enseñar: lo marcamos visto sin molestar
+  if (window.six && S.settings.tourVisto && S.settings.tourVersion !== S.info.version && !window.six.needsTour() && !S.info.test) rl.setSettings({ tourVersion: S.info.version }).then((st) => { S.settings = st; });
   rl.onUpdate((st) => { const was = S.upd && S.upd.estado; S.upd = st; if (was === 'descargando' && st.estado === 'lista') S.updHide = false; setTimeout(renderUpdWin, 0); if (st.estado !== 'lista') S.updCount = null; if (was !== st.estado) render(); else { const el = document.getElementById('updBanner'); if (el) el.outerHTML = updBannerHTML(); else if (st.estado === 'descargando') render(); } });
   // ¿Venimos de una actualización? Se avisa una sola vez
   if (!window.six && S.settings.ultimaVersion && S.settings.ultimaVersion !== S.info.version) {

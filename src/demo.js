@@ -5,6 +5,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const GB = 1024 ** 3, MB = 1024 ** 2;
 
 let token = 0;
+const demoSV = {};
 const demoPriv = { id_publicidad: true };
 let demoJuego = null;
 const demoRestos = [
@@ -159,6 +160,22 @@ async function run(script, p, onProgress) {
     case 'restos': {
       await steps(onProgress, ['Leyendo qué programas tienes instalados...', 'Buscando carpetas que quedaron de programas viejos...', 'Buscando accesos directos que ya no abren nada...'], 700);
       return { restos: demoRestos.filter((x) => !x.quitado), total: 0 };
+    }
+    case 'segundavida': {
+      if (p.accion === 'analizar') {
+        await steps(onProgress, ['Mirando qué tiene tu PC por dentro...', 'Buscando lo que lo frena...'], 400);
+        const m = (id, nivel, tipo = 'ajuste', extra = {}) => ({ id, nivel: demoSV[id] ? 'bien' : nivel, aplicado: !!demoSV[id], tipo, ...extra });
+        return {
+          equipo: { ram: 4, ramLibre: 0.9, disco: 'HDD', libre: 11, libreGB: 25.3, cpu: 'Intel(R) Core(TM) i3-4005U CPU @ 1.70GHz', nucleos: 4, windows: 'Microsoft Windows 10 Home', build: 19045, portatil: false, dias: 9.4, arranque: 11, perfil: 'viejita', admin: true, plan: '' },
+          mejoras: [m('efectos', 'recomendado'), m('transparencia', 'recomendado'), m('segundoplano', 'recomendado'), m('grabacion', 'recomendado'), m('widgets', 'recomendado'), m('menus', 'opcional'), m('energia', 'recomendado'),
+            m('sysmain', 'opcional', 'ajuste', { admin: true }), m('indexado', 'opcional', 'ajuste', { admin: true }), m('p2p', 'opcional', 'ajuste', { admin: true }), m('hibernacion', 'recomendado', 'ajuste', { admin: true }),
+            m('disco', 'recomendado', 'accion', { admin: true, disco: 'HDD' }), m('reiniciar', 'recomendado', 'consejo', { dias: 9.4 }), m('arranque', 'recomendado', 'enlace', { n: 11, vista: 'arranque' }),
+            m('espacio', 'importante', 'enlace', { libre: 11, vista: 'limpieza' }), m('bloat', 'opcional', 'enlace', { vista: 'programas' }), m('memoria', 'consejo', 'consejo', { ram: 4 }), m('ssd', 'consejo', 'consejo')],
+        };
+      }
+      await steps(onProgress, ['Aplicando...'], 500);
+      for (const id of p.ids || []) if (id !== 'disco') demoSV[id] = p.accion === 'aplicar';
+      return { resultados: (p.ids || []).map((id) => ({ id, ok: true, estado: 'ok' })), respaldo: Object.keys(demoSV).length };
     }
     case 'privacidad': {
       if (p.accion === 'listar') return { ajustes: ['anuncios_inicio', 'sugerencias_ajustes', 'consejos_windows', 'apps_solas', 'pantalla_bloqueo', 'id_publicidad', 'explorador_anuncios', 'bing_busqueda', 'experiencias_personalizadas', 'telemetria_opcional', 'copilot'].map((id) => ({ id, aplicado: !!demoPriv[id], permitido: true })) };

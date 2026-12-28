@@ -4,11 +4,11 @@ window.six = (() => {
   const items = NAV.filter(Array.isArray),
     ids = items.map((x) => x[0]);
   const presets = {
-    daily: ["limpieza", "arranque", "hardware"],
+    daily: ["segunda", "limpieza", "arranque"],
     game: ["juego", "procesos", "hardware"],
     stream: ["procesos", "juego", "arranque"],
     work: ["arranque", "privacidad", "actualizaciones"],
-    laptop: ["hardware", "arranque", "limpieza"],
+    laptop: ["segunda", "hardware", "limpieza"],
   };
   const names = () => ({
     daily: L("Diario", "Daily"),
@@ -21,30 +21,37 @@ window.six = (() => {
   const clean = (x, a) =>
     Array.isArray(x) ? [...new Set(x.filter((k) => a.includes(k)))] : [];
   const cards = ["vitals", "favorites", "tools", "timeline"];
+  const THEMES = ["grafito", "nova", "light", "oled", "cyber", "minimal", "classic"];
+  const themeAccent = (t) => ({ grafito: "#ff4fa3", light: "#7c4dff", minimal: "#5eead4" })[t] || "#9e8aff";
   function validate(x = {}) {
     if (!x || typeof x !== "object") x = {};
     const profile = pick(x.profile, Object.keys(presets));
     return {
       profile,
-      theme: pick(x.theme, [
-        "nova",
-        "light",
-        "oled",
-        "cyber",
-        "minimal",
-        "classic",
-      ]),
-      accent: /^#[a-f0-9]{6}$/i.test(x.accent) ? x.accent : "#9e8aff",
+      // Diseño 2 (6.0.5): "Grafito neón" pasa a ser el tema por defecto. Quien tenía el de
+      // antes sin tocar (Nova con su violeta) pasa al nuevo; quien eligió otro lo conserva.
+      ...(() => {
+        const nuevo = x.design !== 2;
+        let theme = pick(nuevo && (!x.theme || x.theme === "nova") ? "grafito" : x.theme, THEMES);
+        let accent = /^#[a-f0-9]{6}$/i.test(x.accent) ? x.accent.toLowerCase() : "";
+        if (!accent || (nuevo && accent === "#9e8aff")) accent = themeAccent(theme);
+        return { theme, accent, design: 2 };
+      })(),
       tone: pick(x.tone, ["friendly", "brief", "tech"]),
       skin: pick(x.skin, ["ice", "sun", "rose", "lime"]),
       level: pick(x.level, ["guided", "regular", "expert"]),
       size: pick(x.size, ["100", "110", "120"]),
       motion: x.motion !== false,
       glass: x.glass !== false,
+      cursor: x.cursor !== false,
       favorites: Array.isArray(x.favorites)
         ? clean(x.favorites, ids)
         : presets[profile].slice(),
-      order: [...new Set([...clean(x.order, ids), ...ids])],
+      order: (() => {
+        const o = clean(x.order, ids);
+        for (const id of ids) if (!o.includes(id)) { const prev = ids[ids.indexOf(id) - 1]; o.splice(prev && o.includes(prev) ? o.indexOf(prev) + 1 : o.length, 0, id); }
+        return o;
+      })(),
       cards: Array.isArray(x.cards) ? clean(x.cards, cards) : cards.slice(),
     };
   }
@@ -102,9 +109,59 @@ window.six = (() => {
     $("#modal").classList.remove("hidden");
     $("#modal [data-act]").focus();
   }
+  // ---------- Tour adaptado a cada persona ----------
+  // nuevo: nunca usó RetroLimpia → tour completo.
+  // v4: viene de RetroLimpia 4 → "así es la 6".
+  // v6: ya usaba la 6 y se actualizó → solo lo nuevo desde su versión (si no hay nada, no molesta).
+  const NUEVO = {
+    "6.0.5": [
+      ["inicio", "", "Diseño nuevo, más claro", "A cleaner new design",
+        "Estrenamos el tema <b>Grafito neón</b>: menos colores chillones, más fácil de leer y con animaciones suaves. Si prefieres otro, lo cambias en <b>Personalizar</b>. En PCs modestos las animaciones se apagan solas.",
+        "Meet the <b>Graphite neon</b> theme: calmer colors, easier to read and smooth animations. Prefer another one? Change it in <b>Customize</b>. On modest PCs animations turn off by themselves."],
+      ["segunda", "", "Segunda vida para tu PC", "A second life for your PC",
+        "¿Tu PC es viejita o va muy lenta? <b>Segunda vida</b> la revisa, te explica qué la frena y la optimiza paso a paso. Todo se guarda para poder <b>volver atrás</b>.",
+        "Is your PC old or very slow? <b>Second life</b> checks it, explains what slows it down and optimizes it step by step. Everything is saved so you can <b>go back</b>."],
+      ["programas", "", "Desinstalar sin dejar rastro", "Uninstall without a trace",
+        "Al quitar un programa, busco también lo que deja escondido: <b>carpetas, tareas y entradas del registro</b>. Antes de borrar te lo enseño, y va a la cuarentena por si acaso.",
+        "When you remove a program I also look for what it leaves hidden: <b>folders, tasks and registry entries</b>. I show them first and they go to quarantine just in case."],
+      ["formateo", "", "Programas para empezar de cero", "Programs for a fresh start",
+        "¿Acabas de formatear? Elige tu perfil (<b>gamer, estudiante, creador, oficina…</b>) y te propongo programas buenos y gratuitos, sin basura.",
+        "Just reinstalled Windows? Pick your profile (<b>gamer, student, creator, office…</b>) and I suggest good free programs, no junk."],
+      ["ajustes", "", "Explícamelo fácil", "Explain it simply",
+        "Cada sección tiene ahora una guía corta que te dice <b>qué es, para qué sirve y si es seguro</b>. Si ya te la sabes, la ocultas desde Ajustes.",
+        "Every section now has a short guide that tells you <b>what it is, what it is for and whether it is safe</b>. Already know it? Hide it in Settings."],
+    ],
+  };
+  const vNum = (v) => String(v || "0").split(/[.-]/).slice(0, 3).map((n) => Number(n) || 0);
+  const vMayor = (a, b) => { const x = vNum(a), y = vNum(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
+  const quien = () => {
+    const st = S.settings || {};
+    if (!st.tourVisto) return "nuevo";
+    if (!st.tourVersion || !/^6\./.test(st.tourVersion)) return "v4";
+    return "v6";
+  };
+  const novedades = () =>
+    Object.keys(NUEVO)
+      .filter((v) => vMayor(v, S.settings.tourVersion) && !vMayor(v, S.info.version))
+      .sort((a, b) => (vMayor(a, b) ? 1 : -1))
+      .flatMap((v) => NUEVO[v]);
   const needsTour = () =>
-    !S.info.test && S.settings.tourVersion !== S.info.version;
+    !S.info.test &&
+    S.settings.tourVersion !== S.info.version &&
+    (quien() !== "v6" || novedades().length > 0);
   function tour(original, mini) {
+    if (mini && quien() === "v6") {
+      const n = novedades();
+      return [
+        [null, "", `Novedades de la versión ${S.info.version}`, `What's new in ${S.info.version}`,
+          `Te actualizaste desde la ${esc(S.settings.tourVersion)}. Te enseño <b>solo lo nuevo</b>: ${n.length} cosas, menos de un minuto.`,
+          `You updated from ${esc(S.settings.tourVersion)}. I'll show you <b>only what's new</b>: ${n.length} things, under a minute.`],
+        ...n,
+        [null, "", "Listo, todo sigue en su sitio", "Done, everything is where it was",
+          "Tus ajustes, juegos y copias de seguridad se mantienen. Si quieres el tour completo, está en <b>Ajustes</b>.",
+          "Your settings, games and backups are kept. For the full tour, go to <b>Settings</b>."],
+      ];
+    }
 
     const list = [
       [
@@ -112,8 +169,8 @@ window.six = (() => {
         "",
         "RetroLimpia 6 se reconstruyó desde cero",
         "RetroLimpia 6 was rebuilt from scratch",
-        "<b>Ahora es mucho más potente.</b> El nuevo motor usa Rust y la interfaz usa Tauri. Soy Retro y te ayudo a detectar duplicados, medir cambios y montar tu propio escritorio. Tus herramientas siguen en el mismo sitio.<br><br><b>6 temas · 5 perfiles · 13 secciones</b>",
-        "<b>Now more powerful than ever.</b> A new Rust engine and a redesigned Tauri interface. Find duplicates, compare changes and build your own dashboard. Your tools are still in place.<br><br><b>6 themes · 5 profiles · 13 sections</b>",
+        "<b>Ahora es mucho más potente.</b> El nuevo motor usa Rust y la interfaz usa Tauri. Soy Retro y te ayudo a detectar duplicados, medir cambios y montar tu propio escritorio. Tus herramientas siguen en el mismo sitio.<br><br><b>7 temas · 5 perfiles · 13 secciones</b>",
+        "<b>Now more powerful than ever.</b> A new Rust engine and a redesigned Tauri interface. Find duplicates, compare changes and build your own dashboard. Your tools are still in place.<br><br><b>7 themes · 5 profiles · 13 sections</b>",
       ],
       [
         "inicio",
@@ -151,7 +208,7 @@ window.six = (() => {
     return [
       ...list,
       ...(mini
-        ? []
+        ? Object.values(NUEVO).flat() // de la 4 a la 6: también lo último
         : original
             .slice(1, -1)
             .filter(
@@ -162,12 +219,13 @@ window.six = (() => {
                   "deshacer",
                   "sel:.retro .rt-cara",
                 ].includes(t[0]),
-            )),
+            )
+            .flatMap((t) => (t[0] === "programas" ? [NUEVO["6.0.5"][1], t] : [t]))),
       end,
     ];
   }
   function tourHead(i) {
-    return `<div class="s-tourhead">${portrait()}<span>RETRO &nbsp; / &nbsp; ${i ? L("GUÍA", "GUIDE") : L("ESTRENO", "PREMIERE") + " · " + esc(S.info.version)}</span></div>`;
+    return `<div class="s-tourhead">${portrait()}<span>RETRO &nbsp; / &nbsp; ${i ? L("GUÍA", "GUIDE") : (quien() === "v6" ? L("NOVEDADES", "WHAT'S NEW") : L("ESTRENO", "PREMIERE")) + " · " + esc(S.info.version)}</span></div>`;
   }
   const history = () => {
     try {
@@ -407,13 +465,13 @@ window.six = (() => {
  <div class="s-custom">
  ${select("profile", L("Perfil de accesos", "Shortcut profile"), names())}
  ${select("level", L("Nivel de ayuda", "Guidance"), { guided: L("Principiante", "Beginner"), regular: L("Intermedio", "Intermediate"), expert: L("Experto", "Expert") })}
- ${select("theme", L("Tema", "Theme"), { nova: "Nova", light: L("Claro", "Light"), oled: "AMOLED", cyber: "Cyberpunk", minimal: L("Minimalista", "Minimal"), classic: L("Clásico", "Classic") })}
+ ${select("theme", L("Tema", "Theme"), { grafito: L("Grafito neón", "Graphite neon"), nova: "Nova", light: L("Claro", "Light"), oled: "AMOLED", cyber: "Cyberpunk", minimal: L("Minimalista", "Minimal"), classic: L("Clásico", "Classic") })}
  <label>${L("Color de acento", "Accent")}<input type="color" data-pref="accent" value="${p.accent}"></label>
  ${select("size", L("Escala", "Scale"), { 100: "100%", 110: "110%", 120: "120%" })}
  ${select("mascota", "Retro", { activa: L("Activo", "Active"), tranquila: L("Quieto", "Still"), off: L("Oculto", "Hidden") }, S.settings.mascota)}
  ${select("skin", L("Visor de Retro", "Visor"), { ice: L("Hielo", "Ice"), sun: L("Sol", "Sun"), rose: L("Rosa", "Rose"), lime: L("Lima", "Lime") })}
  ${select("tone", L("Personalidad", "Personality"), { friendly: L("Amigable", "Friendly"), brief: L("Directo", "Direct"), tech: L("Técnico", "Technical") })}
- ${check("motion", L("Animaciones", "Motion"), p.motion)}${check("glass", L("Transparencia", "Transparency"), p.glass)}
+ ${check("motion", L("Animaciones", "Motion"), p.motion)}${check("glass", L("Transparencia", "Transparency"), p.glass)}${check("cursor", L("Cursor de Retro con propulsor", "Retro cursor with jet trail"), p.cursor)}
  </div>
  <p>${L("Los perfiles cambian los accesos y consejos. No modifican Windows.", "Profiles change shortcuts and tips. Windows settings are untouched.")}</p>
  <h3>${L("Tarjetas de inicio", "Home cards")}</h3><div class="s-row">${cards.map((k, i) => check("card-" + k, labels[i], p.cards.includes(k))).join("")}</div>
@@ -687,6 +745,7 @@ window.six = (() => {
     );
     d.dataset.level = p.level;
     d.style.setProperty("--accent", p.accent);
+    window.rlCursor?.set(p.cursor && modoMascota() !== "off");
     d.style.setProperty("--scale", String(Number(p.size) / 100));
     const header = $(".titlebar");
     if (header && !$("#s-actions")) {
@@ -741,6 +800,8 @@ window.six = (() => {
       p[a] = v ? [...p[a], id] : p[a].filter((x) => x !== id);
     } else if (k === "mascota") extra.mascota = v;
     else {
+      // Al cambiar de tema, el acento sigue al tema si no lo habías personalizado
+      if (k === "theme" && p.accent === themeAccent(p.theme)) p.accent = themeAccent(v);
       p[k] = v;
       if (k === "profile") p.favorites = presets[v].slice();
       if (k === "level") extra.modoExperto = v === "expert";

@@ -20,7 +20,7 @@ const S = {
 };
 
 // Lo que RetroLimpia consiguió en esta sesión (para el resumen "lo que ganaste")
-const RESUMEN = { liberado: 0, anuncios: 0, programas: 0, restos: 0, desinstalados: 0 };
+const RESUMEN = { optimizar: 0, liberado: 0, anuncios: 0, programas: 0, restos: 0, desinstalados: 0 };
 // Suma a lo de esta sesión y al total de siempre (se guarda en ajustes: un número por clave, nada más)
 function ganar(clave, n) {
   n = Number(n) || 0; if (n <= 0) return;

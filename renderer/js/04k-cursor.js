@@ -8,7 +8,9 @@
 // en un lienzo que solo trabaja mientras hay partículas, y se apaga en Modo ligero, con
 // "Reducir movimiento", con Retro tranquilo/apagado o desde Personalizar.
 (function () {
-  const mm = (q) => typeof matchMedia === 'function' && matchMedia(q).matches;
+  // Las consultas de pantalla se crean una vez (se mira en cada movimiento del ratón: tiene que ser barato)
+  const consultas = {};
+  const mm = (q) => typeof matchMedia === 'function' && (consultas[q] ??= matchMedia(q)).matches;
   const ojos = {
     normal: '<rect x="12" y="13" width="3" height="5" rx="1.5"/><rect x="19" y="13" width="3" height="5" rx="1.5"/>',
     ilusion: '<circle cx="13.5" cy="15.5" r="2.6"/><circle cx="20.5" cy="15.5" r="2.6"/><circle cx="14.3" cy="14.6" r=".9" fill="#fff"/><circle cx="21.3" cy="14.6" r=".9" fill="#fff"/>',

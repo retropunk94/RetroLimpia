@@ -16,7 +16,7 @@
   };
   function svg(tipo, acento) {
     // 32x32, antena arriba a la izquierda (punto 1,1 = donde haces clic)
-    const s = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+    const dibujo = (lado) => `<svg xmlns="http://www.w3.org/2000/svg" width="${lado}" height="${lado}" viewBox="0 0 32 32">
 <path d="M1.5 1.5L8.5 8.5" stroke="#0e0f13" stroke-width="3.6" stroke-linecap="round"/>
 <path d="M1.5 1.5L8.5 8.5" stroke="${acento}" stroke-width="1.8" stroke-linecap="round"/>
 <circle cx="1.8" cy="1.8" r="1.8" fill="${acento}" stroke="#0e0f13" stroke-width=".8"/>
@@ -27,7 +27,9 @@
 <path d="M14.5 19q2.5 1.6 5 0" stroke="#69f4df" stroke-width="1.2" fill="none" stroke-linecap="round"/>
 <rect x="12" y="24.5" width="10" height="4" rx="2" fill="#bdb8f0" stroke="#0e0f13" stroke-width="1"/>
 </g></svg>`;
-    return `url("data:image/svg+xml,${encodeURIComponent(s.replace(/\n/g, ''))}") 1 1`;
+    const uri = (lado) => `url("data:image/svg+xml,${encodeURIComponent(dibujo(lado).replace(/\n/g, ''))}")`;
+    // Nítido también con la pantalla escalada al 150-200%: versión doble para pantallas de alta densidad
+    return `-webkit-image-set(${uri(32)} 1x, ${uri(64)} 2x) 1 1`;
   }
   const PULSABLE = 'button,a[href],[data-act],[data-nav],[data-go],[data-open],summary,label,select,[role="button"],[role="menuitem"],input[type="checkbox"],input[type="radio"],input[type="range"],input[type="color"],.clic';
 

@@ -1,0 +1,107 @@
+/* Escenas animadas de Retro (04i-escenas.js). Solo transform/opacity: lo más barato para la gráfica. */
+.rl-escena {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 2px 12px;
+  margin: 12px 0 4px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: radial-gradient(120% 140% at 0% 0%, rgba(177, 76, 255, .18), transparent 60%), rgba(12, 11, 29, .55);
+  border: 1px solid rgba(177, 76, 255, .28);
+  overflow: hidden;
+}
+.rl-e-bot { grid-row: 1 / span 2; width: 92px; }
+.rl-e-bot svg { width: 92px; height: auto; display: block; animation: rl-flota 2.6s ease-in-out infinite; }
+.rl-e-props { width: 100%; max-width: 330px; height: 112px; overflow: visible; }
+.rl-e-frase { font-size: 12.5px; opacity: .85; min-height: 1.3em; }
+
+@keyframes rl-flota { 50% { transform: translateY(-5px) rotate(-1.5deg); } }
+
+/* Trituradora: el programa baja, entra por la ranura y salen tiras */
+.rl-a-caer { animation: rl-caer 2.2s cubic-bezier(.5, 0, .7, 1) infinite; }
+@keyframes rl-caer { 0% { transform: translateY(-30px); opacity: 0; } 15% { opacity: 1; } 55% { transform: translateY(18px); opacity: 1; } 70%, 100% { transform: translateY(48px) scaleY(.2); opacity: 0; } }
+.rl-a-tira { animation: rl-tira 1.1s linear infinite; }
+@keyframes rl-tira { 0% { transform: translateY(-6px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(26px); opacity: 0; } }
+.rl-a-luz { animation: rl-parpadeo .9s steps(2) infinite; }
+@keyframes rl-parpadeo { 50% { opacity: .2; } }
+.rl-e-triturar .rl-e-bot svg { animation: rl-empuja 2.2s ease-in-out infinite; }
+@keyframes rl-empuja { 40% { transform: translateX(6px) rotate(3deg); } }
+
+/* Lupa recorriendo archivos; cada archivo se ilumina al pasar */
+.rl-a-lupa { animation: rl-lupa 2.4s ease-in-out infinite alternate; }
+@keyframes rl-lupa { from { transform: translate(0, 0); } to { transform: translate(225px, 8px); } }
+.rl-a-archivo { animation: rl-brillo 2s ease-in-out infinite; }
+@keyframes rl-brillo { 0%, 100% { opacity: .55; } 50% { opacity: 1; filter: drop-shadow(0 0 6px #74f4ff); } }
+
+/* Escoba y polvo hacia la papelera */
+.rl-a-escoba { transform-origin: 80px 10px; animation: rl-escoba .8s ease-in-out infinite alternate; }
+@keyframes rl-escoba { from { transform: rotate(-12deg); } to { transform: rotate(16deg); } }
+.rl-a-polvo { animation: rl-polvo 1.6s ease-in infinite; }
+@keyframes rl-polvo { 0% { transform: translate(0, 0); opacity: 1; } 80% { opacity: .9; } 100% { transform: translate(150px, -30px) scale(.3); opacity: 0; } }
+
+/* Engranajes y llave */
+.rl-a-girar { animation: rl-giro 3s linear infinite; }
+.rl-a-girar-r { animation: rl-giro 2.2s linear infinite reverse; }
+@keyframes rl-giro { to { transform: rotate(360deg); } }
+.rl-a-llave { animation: rl-llave .9s ease-in-out infinite alternate; }
+@keyframes rl-llave { from { transform: rotate(-14deg); } to { transform: rotate(10deg); } }
+
+/* Paquete que llega a la bandeja */
+.rl-a-paquete { animation: rl-paquete 1.8s cubic-bezier(.3, 0, .3, 1) infinite; }
+@keyframes rl-paquete { 0% { transform: translateY(-30px); opacity: 0; } 20% { opacity: 1; } 70%, 100% { transform: translateY(46px); opacity: 0; } }
+.rl-a-flecha { animation: rl-flecha 1s ease-in-out infinite; }
+@keyframes rl-flecha { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+
+/* Modo Juego */
+.rl-a-saltar { animation: rl-saltar 1.2s ease-in-out infinite; }
+@keyframes rl-saltar { 50% { transform: translateY(-8px) rotate(-2deg); } }
+.rl-a-chispa { animation: rl-chispa 1.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes rl-chispa { 0%, 100% { transform: scale(.3); opacity: 0; } 50% { transform: scale(1); opacity: 1; } }
+
+/* Terminado: confeti y marca */
+.rl-a-confeti { animation: rl-confeti 1.8s linear infinite; }
+@keyframes rl-confeti { 0% { transform: translateY(0) rotate(0); opacity: 0; } 10% { opacity: 1; } 100% { transform: translateY(170px) rotate(320deg); opacity: 0; } }
+.rl-a-pop { animation: rl-pop .7s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes rl-pop { from { transform: scale(0); } to { transform: scale(1); } }
+
+/* Quietas en el Modo ligero o si Windows pide reducir el movimiento (se ve el dibujo, sin moverse) */
+body.ligero .rl-escena *, body.still .rl-escena *, body[data-motion="false"] .rl-escena * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .rl-escena * { animation: none !important; } }
+body.ligero :is(.rl-a-caer, .rl-a-paquete, .rl-a-confeti), body.still :is(.rl-a-caer, .rl-a-paquete), body[data-motion="false"] :is(.rl-a-caer, .rl-a-paquete) { opacity: 1 !important; }
+body.ligero .rl-a-confeti, body.still .rl-a-confeti, body[data-motion="false"] .rl-a-confeti { display: none; }
+
+/* Ventana pequeña: Retro arriba y los dibujos debajo */
+@media (max-width: 620px) {
+  .rl-escena { grid-template-columns: 64px 1fr; }
+  .rl-e-bot, .rl-e-bot svg { width: 64px; }
+  .rl-e-props { height: 86px; }
+}
+
+/* Diálogo de cerrar: bandeja o salir */
+.rl-close-ask { max-width: 430px; border: 1px solid rgba(177, 76, 255, .4); border-radius: 16px; background: #141226; color: #ecebff; padding: 20px 22px; }
+.rl-close-ask::backdrop { background: rgba(6, 5, 16, .6); }
+.rl-close-ask h3 { margin: 0 0 8px; }
+.rl-close-ask p { margin: 0 0 12px; line-height: 1.45; opacity: .9; }
+.rl-close-ask label { display: flex; gap: 8px; align-items: center; font-size: 13px; opacity: .85; }
+.rl-close-row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+.rl-close-row button { border-radius: 10px; padding: 8px 14px; border: 1px solid rgba(255, 255, 255, .15); background: rgba(255, 255, 255, .06); color: inherit; cursor: pointer; }
+.rl-close-row button.primary { background: linear-gradient(90deg, #ff4fa3, #b14cff); border: 0; color: #fff; font-weight: 700; }
+
+/* Guía "Explícamelo fácil" (04h-guia.js) */
+.guia { margin: 10px 0 16px; border-radius: 14px; border: 1px solid rgba(63, 208, 240, .28); background: rgba(63, 208, 240, .06); }
+.guia > summary { cursor: pointer; list-style: none; padding: 11px 14px; font-weight: 700; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.guia > summary::-webkit-details-marker { display: none; }
+.guia > summary::after { content: "▾"; margin-left: auto; opacity: .7; transition: transform .2s; }
+.guia[open] > summary::after { transform: rotate(180deg); }
+.guia > summary .meta { font-weight: 400; flex-basis: 100%; }
+.guia-cuerpo { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px 22px; padding: 0 16px 6px; }
+.guia h4 { margin: 8px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; opacity: .8; }
+.guia ul, .guia ol { margin: 0; padding-left: 18px; line-height: 1.5; }
+.guia li { margin: 3px 0; }
+.guia p { margin: 0; line-height: 1.5; }
+.guia dl { margin: 0; }
+.guia dt { font-weight: 700; margin-top: 4px; }
+.guia dd { margin: 0 0 4px; opacity: .88; line-height: 1.45; }
+.guia-pie { padding: 4px 16px 10px; text-align: right; font-size: 12px; }

@@ -259,6 +259,7 @@ $("#search").oninput = processes;
 async function refresh() {
   try {
     pc = await invoke("machine");
+    rl.info().then((v) => { const el = document.getElementById("appVersion"); if (el && v?.version) el.textContent = "v" + v.version + " · WINDOWS"; }).catch(() => {});
     $("#hardware").innerHTML =
       "<article><h3>Sistema</h3>" +
       line(pc.os, "Windows") +

@@ -112,7 +112,7 @@ $problems = @(Get-CimInstance Win32_PnPEntity -Filter "Present = TRUE" -ErrorAct
     @{ dispositivo = $(if ($_.Name) { $_.Name } else { $_.DeviceID }); codigo = [int]$_.ConfigManagerErrorCode; clase = [string]$_.PNPClass; id = $_.DeviceID }
 })
 
-$backups = @(Get-ChildItem -LiteralPath (Get-RLFolder 'RespaldoDrivers') -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending | ForEach-Object { $_.Name })
+$backups = @(Get-ChildItem -LiteralPath (@(Get-RLFolder 'RespaldoDrivers') + @(Get-RLLegacyFolder 'RespaldoDrivers' | Where-Object { $_ })) -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending | ForEach-Object { $_.Name })
 
 Send-Progress 100 'Listo' 'Done'
 Send-Result @{ drivers = $drivers; problemas = $problems; respaldos = $backups }

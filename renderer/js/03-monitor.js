@@ -75,6 +75,7 @@ function renderMonitor() {
       <p class="meta">${m.done ? (anyRegLeft ? L('Algunas entradas del registro quedaron pendientes: revísalas abajo.', 'Some registry entries are waiting for review below.') : L('Todo revisado. Aquí tienes lo que se hizo y dónde.', 'All checked. Here is what was done and where.')) : L(`Programa ${Math.min(doneN + 1, total)} de ${total} · Aquí ves en vivo qué hace RetroLimpia y en qué carpeta.`, `Program ${Math.min(doneN + 1, total)} of ${total} · Watch live what RetroLimpia does and where.`)}</p></div>
       <div class="mon-pct" id="monPct">${monPctVal()}%</div></div>
     <div class="pbar"><i id="monBar" style="width:${monPctVal()}%"></i></div>
+    ${window.rlEscena && modoMascota() !== 'off' ? window.rlEscena.html(m.done ? 'listo' : 'triturar', { nombre: m.items[Math.max(0, m.cur)]?.nombre }) : ''}
     ${m.done ? '' : `<div class="mon-sub" id="monSub">${esc(m.subMsg || L('Preparando...', 'Preparing...'))} <span class="meta" id="monTime"></span></div>`}
     <div class="mon-body">
       <div class="mon-list">${m.items.map((x, i) => `<button class="mon-item ${i === sel ? 'on' : ''} s-${x.estado}" data-monview="${i}"><span class="dot"></span><span class="n">${esc(x.nombre)}</span>${x.res && x.res.ok ? ((x.res.regRestos || []).some((r) => !r.movido) || !x.res.registroLimpio ? '<span class="tag warn">⚠</span>' : '<span class="tag ok">✔</span>') : ''}</button>`).join('')}</div>
@@ -129,7 +130,7 @@ async function uninstallPrograms(list, motivo) {
         const fallidos = arr(q.fallidos).map((f) => f.ruta);
         movidos = altos.filter((x) => !fallidos.includes(x.ruta));
         res.restosMovidos += q.guardados || 0; res.bytes += q.bytes || 0;
-        if (q.id) it.res.cuarentena = 'C:\\ProgramData\\RetroLimpia\\Cuarentena\\' + q.id;
+        if (q.id) it.res.cuarentena = q.carpeta || q.id;
       } else dudosos.unshift(...altos);
       const mark = (x) => ({ ...x, movido: movidos.some((m) => m.ruta === x.ruta) });
       it.res.regRestos = restos.filter((x) => x.tipo === 'registro').map(mark);
@@ -368,7 +369,7 @@ async function monForzar(i) {
     const fallidos = arr(q.fallidos).map((f) => f.ruta);
     const mark = (x) => ({ ...x, movido: !fallidos.includes(x.ruta) });
     it.res = { ...it.res, ok: !fallidos.includes(p.clave), metodo: 'forzado', puedeForzar: false, regRestos: items.filter((x) => x.tipo === 'registro').map(mark), archivos: items.filter((x) => x.tipo !== 'registro').map(mark), registroLimpio: !fallidos.includes(p.clave) };
-    if (q.id) it.res.cuarentena = 'C:\\ProgramData\\RetroLimpia\\Cuarentena\\' + q.id;
+    if (q.id) it.res.cuarentena = q.carpeta || q.id;
     it.estado = it.res.ok ? 'ok' : 'err';
     if (it.res.ok) { ganar('desinstalados', 1); toast(L(`${it.nombre} quitado. Está en la cuarentena por si acaso.`, `${it.nombre} removed. It is in quarantine just in case.`)); }
     renderMonitor();

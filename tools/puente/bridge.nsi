@@ -90,12 +90,24 @@ Section
   StrCmp $1 "$INSTDIR\RetroLimpia.exe,0" 0 fail
   IfFileExists "$INSTDIR\resources\app.asar" 0 fail
   IfFileExists "$INSTDIR\RetroLimpia-4.0.15.exe" fail
-  IfFileExists "$INSTDIR\RL4016.exe" fail
   GetDLLVersion "$INSTDIR\RetroLimpia.exe" $2 $3
   IntCmp $2 262144 0 fail fail
   IntCmp $3 983040 0 fail fail
   IfFileExists "$APPDATA\RetroLimpia\ajustes.json" 0 fail
-  IfFileExists "${OK}" fail
+  ; La 6 ya se instaló y migró en un intento anterior, pero no se llegó a cambiar el lanzador
+  ; (por ejemplo, si RetroLimpia.exe seguía en uso). Antes eso hacía fallar todos los intentos
+  ; siguientes y la 4.0.15 se quedaba en bucle "actualizando". Ahora se termina el cambio.
+  IfFileExists "${OK}" 0 fresh
+  IfFileExists "${APP}" 0 fail
+  ClearErrors
+  SetOutPath "$INSTDIR"
+  SetOverwrite on
+  File /oname=RL4016.exe "..\..\dist\qa\bridge\RetroLimpia.exe"
+  IfErrors fail
+  StrCpy $4 0
+  Goto finish
+  fresh:
+  IfFileExists "$INSTDIR\RL4016.exe" fail
   ClearErrors
   SetOutPath "$INSTDIR"
   SetOverwrite off
@@ -114,9 +126,16 @@ Section
     StrCpy $6 $6 6
     StrCmp $6 "6.0.4 " 0 wait
     IfFileExists "${APP}" 0 wait
+  finish:
     ClearErrors
     Rename "$INSTDIR\RetroLimpia.exe" "$INSTDIR\RetroLimpia-4.0.15.exe"
-    IfErrors wait
+    IfErrors 0 renamed
+    ; RetroLimpia.exe puede seguir abierto unos segundos: se reintenta hasta 210 s en total
+    Sleep 1000
+    IntOp $4 $4 + 1
+    IntCmp $4 210 rollback
+    Goto finish
+  renamed:
     Rename "$INSTDIR\RL4016.exe" "$INSTDIR\RetroLimpia.exe"
     IfErrors restore
     WriteRegStr HKLM "${OLD}" "DisplayVersion" "4.0.16"

@@ -115,7 +115,7 @@ async function scan() {
   note("Analizando…");
   $("#analyze").disabled = true;
   $("#clean").innerHTML =
-    '<article><h3>Contando archivos…</h3><progress></progress><button id="cancel">Cancelar</button></article>';
+    '<article><h3>Contando archivos…</h3>' + (window.rlEscena ? rlEscena.html("buscar") : "") + '<progress></progress><button id="cancel">Cancelar</button></article>';
   $("#cancel").onclick = () => invoke("cancel");
   try {
     result = await invoke("scan", { days });
@@ -285,7 +285,7 @@ $("#confirm").onclick = async () => {
   busy = true;
   $("#analyze").disabled = true;
   $("#clean").innerHTML =
-    '<article>Moviendo archivos…<progress></progress><button id="stopMove">Detener después del archivo actual</button></article>';
+    '<article>Moviendo archivos a la Papelera…' + (window.rlEscena ? rlEscena.html("barrer") : "") + '<progress></progress><button id="stopMove">Detener después del archivo actual</button></article>';
   note("Procesando…");
   $("#stopMove").onclick = () => invoke("cancel");
   try {

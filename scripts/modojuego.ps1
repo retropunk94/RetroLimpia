@@ -6,9 +6,9 @@ param([Alias('P')][string]$EntradaB64)
 . "$PSScriptRoot\common.ps1"
 $p = Read-Params $EntradaB64
 
-$estadoFile = Join-Path $Global:RLBase 'modojuego-estado.json'
+$estadoFile = Get-RLFile 'modojuego-estado.json'
 if ($p.prueba) { $estadoFile = Join-Path $env:TEMP 'rl-modojuego-prueba.json' }
-$serviceFile=$estadoFile+'.services'
+$serviceFile=$(if ($p.prueba) { $estadoFile+'.services' } else { Get-RLFile 'modojuego-estado.json.services' })
 $PLAN_ALTO = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
 
 # Lo que NUNCA se ofrece cerrar: streaming, chat de voz, launchers (los juegos los necesitan), drivers y audio

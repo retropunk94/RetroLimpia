@@ -6,6 +6,8 @@ param([Alias('P')][string]$EntradaB64)
 . "$PSScriptRoot\common.ps1"
 $p = Read-Params $EntradaB64
 $root = Get-RLFolder 'Cuarentena'
+# Lotes guardados por la versión 4 (ProgramData): se siguen listando y restaurando desde ahí
+$roots = @($root) + @(Get-RLLegacyFolder 'Cuarentena' | Where-Object { $_ })
 
 function Move-Safe {
     param([string]$From, [string]$To)
@@ -62,11 +64,11 @@ switch ($p.accion) {
         $manifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $dir 'manifest.json') -Encoding UTF8
         Write-RLLog ('Cuarentena ' + $id + ': ' + $saved.Count + ' guardados, ' + $failed.Count + ' fallidos')
         $bytes = [int64]0; foreach ($x in $saved) { $bytes += [int64]$x.tamano }
-        Send-Result @{ id = $id; guardados = $saved.Count; fallidos = $failed.ToArray(); bytes = $bytes }
+        Send-Result @{ id = $id; carpeta = $dir; guardados = $saved.Count; fallidos = $failed.ToArray(); bytes = $bytes }
     }
     'listar' {
         $list = New-Object System.Collections.Generic.List[object]
-        Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+        Get-ChildItem -LiteralPath $roots -Directory -ErrorAction SilentlyContinue | ForEach-Object {
             $mf = Join-Path $_.FullName 'manifest.json'
             if (Test-Path -LiteralPath $mf) {
                 try {
@@ -79,7 +81,9 @@ switch ($p.accion) {
         Send-Result @{ lotes = @($list | Sort-Object { $_.fecha } -Descending) }
     }
     'restaurar' {
-        $dir = Join-Path $root ([IO.Path]::GetFileName([string]$p.id))
+        $lote = [IO.Path]::GetFileName([string]$p.id)
+        $dir = @($roots | ForEach-Object { Join-Path $_ $lote } | Where-Object { Test-Path -LiteralPath (Join-Path $_ 'manifest.json') } | Select-Object -First 1)[0]
+        if (-not $dir) { $dir = Join-Path $root $lote }
         $mf = Join-Path $dir 'manifest.json'
         if (-not (Test-Path -LiteralPath $mf)) { Send-Result @{ ok = $false; mensaje = 'No existe' }; return }
         $m = Get-Content -LiteralPath $mf -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -117,8 +121,8 @@ switch ($p.accion) {
         if ($p.dias) { $days = [int]$p.dias }
         $limit = (Get-Date).AddDays(-$days)
         $n = 0
-        Get-ChildItem -LiteralPath $root -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^\d{8}-\d{6}-\d{1,4}$' -and $_.CreationTime -lt $limit -and -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -and (Test-Path -LiteralPath (Join-Path $_.FullName 'manifest.json')) } | ForEach-Object {
-            Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue; $n++
+        Get-ChildItem -LiteralPath $roots -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^\d{8}-\d{6}-\d{1,4}$' -and $_.CreationTime -lt $limit -and -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -and (Test-Path -LiteralPath (Join-Path $_.FullName 'manifest.json')) } | ForEach-Object {
+            Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue; if (-not (Test-Path -LiteralPath $_.FullName)) { $n++ }
         }
         Send-Result @{ purgados = $n }
     }

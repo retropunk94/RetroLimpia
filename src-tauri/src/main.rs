@@ -13,6 +13,7 @@ mod suite;
 mod updater_lab;
 mod updates;
 mod delivery;
+mod vida;
 use serde_json::{json, Value};
 use std::sync::Mutex;
 use sysinfo::{Disks, ProcessRefreshKind, ProcessesToUpdate, System};
@@ -30,7 +31,7 @@ async fn machine() -> Result<Value, String> {
 async fn vitals(app: tauri::AppHandle) -> Result<Value, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<Mutex<System>>();
-        let mut sys = state.lock().unwrap();
+        let mut sys = vida::lock(&state);
         sys.refresh_memory();
         sys.refresh_cpu_usage();
         json!({"cpu":sys.global_cpu_usage(),"used":sys.used_memory(),"total":sys.total_memory()})
@@ -40,7 +41,7 @@ async fn vitals(app: tauri::AppHandle) -> Result<Value, String> {
 async fn pulse(app: tauri::AppHandle) -> Result<Value, String> {
     use tauri::Manager;
     tauri::async_runtime::spawn_blocking(move||{
- let state=app.state::<Mutex<System>>();let mut s=state.lock().unwrap();
+ let state=app.state::<Mutex<System>>();let mut s=vida::lock(&state);
  s.refresh_memory();s.refresh_cpu_usage();
  s.refresh_processes_specifics(ProcessesToUpdate::All,true,ProcessRefreshKind::nothing().with_memory().with_cpu());
  let cores=s.cpus().len().max(1) as f32;
@@ -49,6 +50,10 @@ async fn pulse(app: tauri::AppHandle) -> Result<Value, String> {
  let count=rows.len();
  json!({"cpu":s.global_cpu_usage(),"used":s.used_memory(),"total":s.total_memory(),"rows":rows,"count":count})
  }).await.map_err(|e|e.to_string())
+}
+/// Hay algo a medias (limpieza, un módulo que cambia el sistema o una actualización).
+pub fn busy() -> bool {
+    scan::LOCK.try_lock().is_err() || suite::active() || updates::blocking()
 }
 #[tauri::command]
 fn self_test() -> bool {
@@ -81,6 +86,7 @@ fn main() {
             let dir = std::path::PathBuf::from(base).join("RetroLimpia5");
             if std::fs::create_dir_all(&dir).is_ok() {
                 let _ = std::fs::write(dir.join("ultimo-error.log"), error.to_string());
+                vida::diag(&format!("Error interno: {error}"));
             }
         }
     }));
@@ -107,11 +113,22 @@ fn main() {
  .plugin(tauri_plugin_single_instance::init(|app,_,_|{
  if let Some(w)=app.get_webview_window("main"){let _=w.unminimize();let _=w.show();let _=w.set_focus();}
  }))
- .on_window_event(|win,e|if let tauri::WindowEvent::CloseRequested{api,..}=e{
- if scan::LOCK.try_lock().is_err() || suite::active() || updates::blocking() {
- api.prevent_close();let _=win.show();if let Some(view)=win.get_webview_window("main"){let _=view.eval("(document.getElementById('status')||document.getElementById('titlebarStatus')).textContent='Espera a que termine la operación o cancélala antes de cerrar.'");}
- }
- })
+        .on_window_event(|win, e| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = e {
+                // Con una operación a medias no se cierra; con el inicio con Windows activado, la X
+                // esconde en la bandeja para que el mantenimiento siga. "Salir" del menú cierra del todo.
+                let reason = if busy() { Some("busy") } else if !self_test() && desktop::autostart_on() { Some("tray") } else { None };
+                if let Some(reason) = reason {
+                    // La interfaz pregunta (o recuerda) si esconder en la bandeja o salir;
+                    // si la interfaz no respondiera, "Salir" en el icono de la bandeja siempre cierra.
+                    api.prevent_close();
+                    let _ = win.show();
+                    if let Some(view) = win.get_webview_window("main") {
+                        let _ = view.eval(format!("window.rlClosing&&rlClosing('{reason}')"));
+                    }
+                }
+            }
+        })
         .manage(Mutex::new(System::new()))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
@@ -134,6 +151,9 @@ fn main() {
         .run(|_, event| {
             if matches!(event, tauri::RunEvent::Exit) {
                 power::close();
+                if !self_test() {
+                    vida::end();
+                }
             }
         })
 }
@@ -143,7 +163,7 @@ fn versions() {
         assert!(!updates::newer(v))
     }
     assert!(!updates::newer("v5.1.1"));
-    assert!(updates::newer("v6.0.5"))
+    assert!(updates::newer("v99.0.0"))
 }
 #[test]
 #[ignore = "Requiere RL_FIXTURE"]

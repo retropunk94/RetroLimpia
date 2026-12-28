@@ -11,6 +11,7 @@ function render() {
     console.error(e);
     html = `<div class="view"><div class="banner bad"><div class="grow"><b>${L('Esta pantalla tuvo un problema', 'This screen had a problem')}</b> · ${esc(e.message)}</div><button class="btn small" data-nav="inicio">${L('Volver al inicio', 'Back to start')}</button></div></div>`;
   }
+  if (typeof guiaHTML === 'function') html = html.includes('<!--guia-->') ? html.replace('<!--guia-->', guiaHTML(S.view)) : html.replace('</h1>', '</h1>' + guiaHTML(S.view));
   if (S.busy && !html.includes('data-task-progress')) html = progressHTML() + html;
   $('#main').innerHTML = html;
   aplicarModoLigero(); renderRetro(); window.six?.paint();
@@ -90,6 +91,28 @@ document.addEventListener('click', async (e) => {
       return render();
     case 'cancel': return cancelTask();
     case 'arranqueOrden': S.settings = await rl.setSettings({ arranqueOrden: t.dataset.orden }); return render();
+    case 'legacyRemove':
+      if (!confirm(L('Se quitará RetroLimpia 4 con su desinstalador oficial. Windows te pedirá permiso de administrador. ¿Continuar?', 'RetroLimpia 4 will be removed with its official uninstaller. Windows will ask for administrator permission. Continue?'))) return;
+      return task(L('Quitando RetroLimpia 4', 'Removing RetroLimpia 4'), async () => {
+        S.busy.escena = 'triturar';
+        const r = await rl.legacyRemove();
+        S.legacy = r;
+        toast(L('RetroLimpia 4 quitado. ¡Espacio recuperado!', 'RetroLimpia 4 removed. Space recovered!'));
+        retroReacciona('feliz', L('¡Adiós, versión vieja! 👋', 'Bye, old version! 👋'));
+      });
+    case 'guiaOcultar':
+      S.settings = await rl.setSettings({ guiaOculta: true });
+      toast(L('Guías ocultas. Puedes volver a mostrarlas en Ajustes.', 'Guides hidden. You can show them again in Settings.'));
+      return render();
+    case 'cierreReset':
+      try { delete localStorage.rlCloseChoice; } catch {}
+      toast(L('La próxima vez que cierres con la X te preguntaré qué hacer.', 'Next time you close with the X I will ask what to do.'));
+      return render();
+    case 'rlAdmin': {
+      if (S.busy || (S.mon && !S.mon.done)) return toast(L('Termina la operación en curso antes de reiniciar.', 'Finish the current task before restarting.'));
+      if (!confirm(L('RetroLimpia se cerrará y volverá a abrirse con permisos de administrador. Windows te preguntará si das permiso. ¿Continuar?', 'RetroLimpia will close and reopen with administrator rights. Windows will ask for permission. Continue?'))) return;
+      return rl.admin().catch((e) => toast(String(e.message || e)));
+    }
     case 'drvTodos': S.drvTodos = !S.drvTodos; return render();
     case 'drvFuentes': {
       const destino = document.getElementById('drv-wu') || document.getElementById('drv-fuentes');
@@ -310,7 +333,7 @@ document.addEventListener('change', async (e) => {
   if (t.dataset.priv) { if (S.busy) { t.checked = !t.checked; return toast(L('Espera a que termine la tarea actual.', 'Wait for the current task to finish.'), 'err'); } return privCambiar([t.dataset.priv], t.checked); }
   if (t.dataset.setting) {
     const k = t.dataset.setting;
-    const v = t.type === 'checkbox' ? t.checked : (['diasCuarentena', 'frecuenciaDias'].includes(k) ? Number(t.value) : t.value);
+    const v = t.type === 'checkbox' ? (t.dataset.invertir ? !t.checked : t.checked) : (['diasCuarentena', 'frecuenciaDias'].includes(k) ? Number(t.value) : t.value);
     S.settings = await rl.setSettings({ [k]: v });
     if (k === 'idioma') document.documentElement.lang = v;
     render();

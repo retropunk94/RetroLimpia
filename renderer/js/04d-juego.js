@@ -125,8 +125,8 @@ function juegoOff(emergency = false) {
 
 async function juegoAdd() {
   const g = await rl.pickExe();
-  if (!g) return;
-  const lista = arr(S.settings.misJuegos);
+  if (!g || typeof g.ruta !== 'string') return;
+  const lista = arr(S.settings.misJuegos).filter((x) => typeof x?.ruta === 'string');
   if (lista.some((x) => x.ruta.toLowerCase() === g.ruta.toLowerCase())) return toast(L('Ese juego ya está en tu lista.', 'That game is already on your list.'));
   S.settings = await rl.setSettings({ misJuegos: [...lista, g] });
   toast(L(`Añadido: ${g.nombre}`, `Added: ${g.nombre}`)); render();

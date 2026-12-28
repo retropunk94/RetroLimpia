@@ -31,7 +31,7 @@ fn main() {
  .replace("<script src=\"js/00-estado.js\">",r#"<script src="../service.js"></script><script src="html2canvas.min.js"></script><script src="bridge.js"></script><script src="js/00-estado.js">"#)
  .replace("<script src=\"js/09-arranque.js\">", r#"<script src="six.js"></script><script src="js/09-arranque.js">"#)
  .replace("</head>",r#"<link rel="stylesheet" href="suite.css"><link rel="stylesheet" href="six.css"></head>"#)
- .replace("<div class=\"win-btns\">",r#"<button id="quickHome">← Panel rápido</button><button id="rlAdmin" hidden>Administrador</button><div class="win-btns">"#);
+ .replace("<div class=\"win-btns\">",r#"<button id="quickHome">← Panel rápido</button><button id="rlAdmin" data-act="rlAdmin" hidden>Administrador</button><div class="win-btns">"#);
     fs::write(dst.join("index.html"), index).unwrap();
     tauri_build::build()
 }

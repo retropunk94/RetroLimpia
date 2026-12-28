@@ -362,6 +362,36 @@
     }catch(e){nextCheck=Date.now()+30*60000;const el=document.getElementById("autoState");if(el)el.textContent="Se volverá a intentar en 30 minutos. "+String(e);}
     finally {working=false;}
   }
+  // La ventana pide cerrarse: con una tarea a medias se avisa; con el inicio con Windows activado
+  // se pregunta una vez si esconder en la bandeja (y se recuerda la respuesta).
+  window.rlClosing = (reason) => {
+    const en = config.idioma === "en";
+    const say = (t) => { const el = document.getElementById("titlebarStatus") || document.getElementById("status"); if (el) el.textContent = t; if (typeof toast === "function") toast(t); };
+    if (reason === "busy") return say(en ? "Wait for the current task to finish or cancel it before closing." : "Espera a que termine la operación o cancélala antes de cerrar.");
+    const choice = localStorage.rlCloseChoice;
+    if (choice === "tray") return call("window", "hide");
+    if (choice === "exit") return call("window", "quit").catch((e) => say(String(e)));
+    let d = document.getElementById("rlCloseAsk");
+    if (!d) {
+      d = document.createElement("dialog");
+      d.id = "rlCloseAsk";
+      d.className = "rl-close-ask";
+      document.body.appendChild(d);
+    }
+    d.innerHTML = `<h3>${en ? "Keep RetroLimpia in the tray?" : "¿Dejar RetroLimpia en la bandeja?"}</h3>
+      <p>${en ? "You turned on Start with Windows, so RetroLimpia can keep watching your PC from the tray (next to the clock) and run the scheduled check-ups. It uses almost nothing while hidden." : "Tienes activado el inicio con Windows: RetroLimpia puede seguir en la bandeja (junto al reloj) para hacer las revisiones programadas. Escondido casi no gasta nada."}</p>
+      <label><input type="checkbox" id="rlCloseRemember" checked> ${en ? "Remember my choice" : "Recordar mi elección"}</label>
+      <div class="rl-close-row"><button data-c="exit">${en ? "Quit completely" : "Salir del todo"}</button><button class="primary" data-c="tray">${en ? "Hide in the tray" : "Esconder en la bandeja"}</button></div>`;
+    d.onclick = (e) => {
+      const c = e.target.closest("[data-c]")?.dataset.c;
+      if (!c) return;
+      if (d.querySelector("#rlCloseRemember").checked) localStorage.rlCloseChoice = c;
+      d.close();
+      if (c === "tray") call("window", "hide");
+      else call("window", "quit").catch((err) => say(String(err)));
+    };
+    if (!d.open) d.showModal();
+  };
   window.rl = {
     autoEnabled:enabled, enableUpdates,
     autoStatus:()=>staged ? "Versión "+staged+" verificada y pendiente de instalación." : "",
@@ -514,7 +544,8 @@
     },
     reportPrepare: async () => {
       let v = await info(),
-        m = await api.invoke("machine");
+        m = await api.invoke("machine"),
+        detalle = await call("report").catch(() => "");
       return {
         version: v.version,
         windows: v.windows,
@@ -526,11 +557,18 @@
             m.diagnostic.model,
             m.cpu,
             "RAM " + Math.round(m.memory / 1073741824) + " GiB",
-            "Cierre inesperado registrado " + v.cierreRaro,
+            "Administrador: " + (v.esAdmin ? "sí" : "no"),
+            "Cierre inesperado la vez anterior: " + (v.cierreRaro ? "SÍ" + (v.cierreDetalle ? " (hacía " + v.cierreDetalle + ")" : "") : "no"),
+            "",
+            detalle,
           ].join("\n"),
         ),
       };
     },
+    admin: () => call("admin"),
+    quit: () => call("window", "quit"),
+    legacy: () => call("legacy"),
+    legacyRemove: () => call("legacyRemove"),
     reportPickImage: () => call("capture").catch((e) => ({ error: String(e) })),
     reportSend: (r) =>
       call("send", {

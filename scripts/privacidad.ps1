@@ -54,7 +54,7 @@ $AJUSTES = [ordered]@{
 }
 
 if (-not (Test-Path -LiteralPath $Global:RLBase)) { New-Item -ItemType Directory -Path $Global:RLBase -Force | Out-Null }
-$respaldoFile = Join-Path $Global:RLBase 'privacidad-respaldo.json'
+$respaldoFile = Get-RLFile 'privacidad-respaldo.json'
 # Solo para pruebas: un ajuste falso en una clave propia, sin tocar Windows
 if ($p.prueba) {
     $AJUSTES = [ordered]@{ prueba = @(@{ k = 'HKCU:\Software\RetroLimpiaPrueba'; n = 'Valor'; v = 0 }, @{ k = 'HKCU:\Software\RetroLimpiaPrueba\Sub'; n = 'Nuevo'; v = 1 }) }

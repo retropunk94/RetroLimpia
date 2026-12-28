@@ -78,19 +78,24 @@ fn body(script: &str) -> String {
     );
     format!("& {{\n{s}\n}} -P ([Console]::In.ReadLine())")
 }
+/// Hay una sesión de Modo Juego sin restaurar: la de esta versión o una antigua de ProgramData
+/// que todavía no se trajo (los módulos la traen y apuntan su fecha en un archivo `.antiguo`).
 pub fn game_active() -> bool {
-    std::env::var_os("ProgramData").is_some_and(|x| {
-        PathBuf::from(x)
-            .join("RetroLimpia/modojuego-estado.json")
-            .exists()
-    })
+    use std::os::windows::fs::MetadataExt;
+    const NAME: &str = "modojuego-estado.json";
+    if crate::vida::data().join(NAME).exists() {
+        return true;
+    }
+    let Ok(old) = std::fs::metadata(crate::vida::legacy().join(NAME)) else { return false };
+    let mark = std::fs::read_to_string(crate::vida::data().join(format!("{NAME}.antiguo"))).unwrap_or_default();
+    mark.trim() != old.last_write_time().to_string()
 }
 fn check(name: &str, p: &mut Value) -> Result<(), String> {
     if !p.is_object() || p.to_string().len() > 4_194_304 {
         return Err("Parámetros inválidos".into());
     }
     if name == "desinstalar" || name == "residuos" {
-        let apps = PROGRAMS.lock().unwrap();
+        let apps = crate::vida::lock(&PROGRAMS);
         let selected = apps
             .iter()
             .find(|v| {
@@ -110,7 +115,7 @@ fn check(name: &str, p: &mut Value) -> Result<(), String> {
         }
     }
     if name == "cuarentena" && p["accion"] == "mover" {
-        let allowed = ITEMS.lock().unwrap();
+        let allowed = crate::vida::lock(&ITEMS);
         for i in p["items"].as_array().ok_or("Faltan elementos")? {
             if !i["ruta"].is_string()
                 || !allowed
@@ -161,8 +166,8 @@ impl Drop for Job {
     }
 }
 pub fn run(name: &str, mut p: Value, progress: Option<Channel<Value>>) -> Result<Value, String> {
-    let action = p["accion"].as_str().unwrap_or("");
-    let (script, read) = code(name, action)?;
+    let action = p["accion"].as_str().unwrap_or("").to_owned();
+    let (script, read) = code(name, &action)?;
     if crate::self_test() && !read {
         return Err("Autoprueba de solo lectura".into());
     }
@@ -178,6 +183,7 @@ pub fn run(name: &str, mut p: Value, progress: Option<Channel<Value>>) -> Result
     };
     ACTIVE.fetch_add(1, Ordering::SeqCst);
     let _job = Job;
+    let _doing = crate::vida::doing(if action.is_empty() { name.to_owned() } else { format!("{name}/{action}") });
     let generation = CANCEL.load(Ordering::SeqCst);
     // Only cleanup polls a cancellation flag. Never kill a write while services are stopped.
     struct StopFlag(Option<PathBuf>);
@@ -271,13 +277,13 @@ pub fn run(name: &str, mut p: Value, progress: Option<Channel<Value>>) -> Result
         let _ = child.wait();
     });
     if name == "programas" {
-        *PROGRAMS.lock().unwrap() = ["programas", "apps"]
+        *crate::vida::lock(&PROGRAMS) = ["programas", "apps"]
             .iter()
             .flat_map(|&k| result[k].as_array().into_iter().flatten().cloned())
             .collect()
     }
     if let Some(items) = result["restos"].as_array() {
-        let mut all = ITEMS.lock().unwrap();
+        let mut all = crate::vida::lock(&ITEMS);
         if all.len() > 30000 {
             all.clear()
         }

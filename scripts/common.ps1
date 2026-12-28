@@ -5,7 +5,11 @@ $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch {}
 
-$Global:RLBase = Join-Path $env:ProgramData 'RetroLimpia'
+# Datos de RetroLimpia por usuario: la versión 6 funciona sin permisos de administrador y Windows
+# no le deja modificar lo que la 4 guardó en ProgramData (registro, Modo Juego, cuarentena...).
+# Lo antiguo se sigue leyendo desde $RLLegacy y se trae aquí al usarlo.
+$Global:RLBase = Join-Path $env:LOCALAPPDATA 'RetroLimpia5\datos'
+$Global:RLLegacy = Join-Path $env:ProgramData 'RetroLimpia'
 
 function Send-Progress {
     param([int]$Pct, [string]$Es, [string]$En = '')
@@ -47,6 +51,33 @@ function Get-RLFolder {
     return $p
 }
 
+# Archivo de datos por usuario. Si solo existe la copia antigua de ProgramData, se copia aquí la primera vez.
+# Si Windows no deja borrar la antigua, se apunta su fecha para no volver a tomarla como vigente.
+function Get-RLFile {
+    param([string]$Name)
+    $file = Join-Path $Global:RLBase $Name
+    $old = Join-Path $Global:RLLegacy $Name
+    if ([IO.File]::Exists($file) -or -not [IO.File]::Exists($old)) { return $file }
+    $mark = $file + '.antiguo'
+    $stamp = [string]([IO.File]::GetLastWriteTimeUtc($old).ToFileTimeUtc())
+    if ([IO.File]::Exists($mark) -and ([IO.File]::ReadAllText($mark).Trim() -eq $stamp)) { return $file }
+    try {
+        [IO.Directory]::CreateDirectory($Global:RLBase) | Out-Null
+        [IO.File]::Copy($old, $file, $false)
+        try { [IO.File]::Delete($old) } catch {}
+        if ([IO.File]::Exists($old)) { [IO.File]::WriteAllText($mark, $stamp) }
+    } catch {}
+    return $file
+}
+
+# Carpetas antiguas de la versión 4 que aún contienen algo (para leer lotes de cuarentena o copias de drivers)
+function Get-RLLegacyFolder {
+    param([string]$Sub)
+    $p = Join-Path $Global:RLLegacy $Sub
+    if (Test-Path -LiteralPath $p) { return $p }
+    return $null
+}
+
 function Write-RLLog {
     param([string]$Msg)
     try {
@@ -77,11 +108,11 @@ function Test-ProtectedPath {
         "$env:ProgramFiles\Common Files", "${env:ProgramFiles(x86)}\Common Files",
         "$env:ProgramFiles\WindowsApps", "$env:ProgramData\Microsoft", "$env:APPDATA\Microsoft", "$env:LOCALAPPDATA\Microsoft",
         "$env:ProgramFiles\Microsoft", "${env:ProgramFiles(x86)}\Microsoft", "$env:ProgramData\Microsoft\Windows\Start Menu\Programs",
-        "$env:APPDATA\Microsoft\Windows\Start Menu\Programs", $Global:RLBase
+        "$env:APPDATA\Microsoft\Windows\Start Menu\Programs", $Global:RLBase, $Global:RLLegacy
     ) | Where-Object { $_ } | ForEach-Object { $_.TrimEnd('\').ToLowerInvariant() }
     if ($blocked -contains $p) { return $true }
     if ($p.StartsWith(($env:windir).ToLowerInvariant())) { return $true }
-    if ($p.StartsWith($Global:RLBase.ToLowerInvariant())) { return $true }
+    if ($p.StartsWith($Global:RLBase.ToLowerInvariant()) -or $p.StartsWith($Global:RLLegacy.ToLowerInvariant())) { return $true }
     if ($p -match '\\(windows defender|windows nt|windowsapps|windows kits|dotnet|microsoft\.net|common files)(\\|$)') { return $true }
     return $false
 }

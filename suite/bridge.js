@@ -5,6 +5,12 @@
       return toast("Termina la operación antes de volver.");
     location.replace("../index.html");
   };
+  // Botón de la barra de título para reabrir con permisos de administrador (solo si no los tiene)
+  const admin = document.querySelector("#rlAdmin");
+  if (admin) {
+    const show = () => { if (!window.S?.info?.version) return setTimeout(show, 500); admin.hidden = !!S.info.esAdmin || S.info.test; admin.textContent = "🛡️ " + (S.settings?.idioma === "en" ? "Administrator" : "Administrador"); };
+    show();
+  }
   window.addEventListener("unhandledrejection", (e) => {
     document.querySelector("#titlebarStatus").textContent = String(
       e.reason?.message || e.reason,

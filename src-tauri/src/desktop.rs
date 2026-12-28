@@ -77,6 +77,96 @@ fn auto(on: bool) -> R {
         Ok(json!(true))
     }
 }
+pub fn autostart_on() -> bool {
+    RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Run")
+        .and_then(|k| k.get_value::<String, _>("RetroLimpia5"))
+        .is_ok()
+}
+fn system_exe(name: &str) -> Result<PathBuf, String> {
+    Ok(crate::suite::system(name))
+}
+/// Vuelve a abrir RetroLimpia con permisos de administrador. Windows pregunta (UAC); si la persona
+/// dice que no, se abre otra vez sin permisos para que no se quede sin programa.
+fn relaunch_admin(app: &AppHandle) -> R {
+    if crate::busy() {
+        return Err("Termina la operación en curso antes de reiniciar.".into());
+    }
+    let exe = std::env::current_exe().map_err(err)?;
+    let exe = exe.to_string_lossy().replace('\'', "''");
+    let pid = std::process::id();
+    let script = format!("Wait-Process -Id {pid} -Timeout 30 -ErrorAction SilentlyContinue; try {{ Start-Process -FilePath '{exe}' -Verb RunAs -ErrorAction Stop }} catch {{ Start-Process -FilePath '{exe}' }}");
+    crate::suite::ps().arg(script).spawn().map_err(err)?;
+    crate::vida::diag("Se reinicia como administrador");
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(300));
+        handle.exit(0);
+    });
+    Ok(json!(true))
+}
+const OLD_KEY: &str = "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\937de2a7-1be0-502c-a12d-660d812639ab";
+/// Instalación antigua de la versión 4 que quedó tras migrar (carpeta, entrada en Programas y tarea).
+fn legacy_status() -> Value {
+    let key = RegKey::predef(HKEY_LOCAL_MACHINE).open_subkey(OLD_KEY).ok();
+    let uninstall: Option<String> = key.as_ref().and_then(|k| k.get_value("UninstallString").ok());
+    let folder = uninstall.as_deref().and_then(|u| {
+        let exe = u.trim_start_matches('"').split('"').next()?;
+        Path::new(exe).parent().map(Path::to_path_buf)
+    });
+    let size = folder.as_deref().map_or(0, dir_size);
+    let migrated = base().is_ok_and(|b| b.join("puente-4.ok").exists())
+        || crate::delivery::installed();
+    json!({"presente": key.is_some(), "migrada": migrated, "carpeta": folder, "bytes": size})
+}
+fn dir_size(p: &Path) -> u64 {
+    let mut total = 0;
+    let mut dirs = vec![p.to_path_buf()];
+    while let Some(d) = dirs.pop() {
+        for e in fs::read_dir(d).into_iter().flatten().flatten() {
+            match e.metadata() {
+                Ok(m) if m.is_dir() => dirs.push(e.path()),
+                Ok(m) => total += m.len(),
+                _ => {}
+            }
+        }
+    }
+    total
+}
+/// Quita la versión 4: su desinstalador oficial en silencio, la tarea de recordatorios y la carpeta
+/// de datos antigua. Necesita permisos de administrador, así que Windows lo pregunta una vez.
+fn legacy_remove() -> R {
+    let status = legacy_status();
+    if status["presente"] != true || status["migrada"] != true {
+        return Err("No hay una instalación antigua que quitar.".into());
+    }
+    let key = RegKey::predef(HKEY_LOCAL_MACHINE).open_subkey(OLD_KEY).map_err(err)?;
+    let uninstall: String = key.get_value("UninstallString").map_err(err)?;
+    let exe = uninstall.trim_start_matches('"').split('"').next().unwrap_or_default().to_owned();
+    if !exe.to_lowercase().ends_with("uninstall retrolimpia.exe") || !Path::new(&exe).is_file() {
+        return Err("El desinstalador antiguo no está donde debería.".into());
+    }
+    // El paso con permisos va en un archivo para no tener que escapar comillas dentro de Start-Process
+    let dir = base()?;
+    fs::create_dir_all(&dir).map_err(err)?;
+    let step = dir.join("quitar-version-4.ps1");
+    let q = |s: &str| s.replace('\'', "''");
+    fs::write(&step, format!(
+        "$ErrorActionPreference='SilentlyContinue'\r\nschtasks.exe /Delete /F /TN 'RetroLimpia (recordatorios)' | Out-Null\r\n$p = Start-Process -FilePath '{}' -ArgumentList '/S','/allusers' -Wait -PassThru\r\nRemove-Item -LiteralPath (Join-Path $env:ProgramData 'RetroLimpia\\logs') -Recurse -Force\r\nGet-ChildItem -LiteralPath (Join-Path $env:ProgramData 'RetroLimpia') -Directory | Where-Object {{ $_.Name -match '^(actualizacion|reabrir)-' }} | Remove-Item -Recurse -Force\r\nexit $p.ExitCode\r\n",
+        q(&exe))).map_err(err)?;
+    let ps = system_exe("WindowsPowerShell/v1.0/powershell.exe")?;
+    let launcher = format!(
+        "$p = Start-Process -FilePath '{}' -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-WindowStyle','Hidden','-File','\"{}\"' -Verb RunAs -Wait -PassThru -ErrorAction Stop; exit $p.ExitCode",
+        q(&ps.to_string_lossy()), q(&step.to_string_lossy()));
+    let out = crate::suite::ps().arg(launcher).output().map_err(err)?;
+    let _ = fs::remove_file(&step);
+    let after = legacy_status();
+    crate::vida::diag(&format!("Quitar versión 4: código {:?}, sigue instalada: {}", out.status.code(), after["presente"]));
+    if after["presente"] == true {
+        return Err(if out.status.success() { "Windows no terminó de quitarla. Vuelve a intentarlo.".into() } else { "Se canceló o Windows no dio permiso.".into() });
+    }
+    Ok(after)
+}
 fn multipart(out: &mut Vec<u8>, boundary: &str, key: &str, file: &str, mime: &str, data: &[u8]) {
     let f = if file.is_empty() {
         String::new()
@@ -180,7 +270,9 @@ fn desktop(app: AppHandle, op: &str, arg: Value) -> R {
             info["equipoLimitado"] = json!(sys.total_memory() < 5 * 1024u64.pow(3));
             info["juegoActivo"] = json!(crate::suite::game_active());
             let error = base()?.join("ultimo-error.log");
-            info["cierreRaro"] = json!(error.exists());
+            let golpe = if crate::self_test() { None } else { crate::vida::unexpected_close() };
+            info["cierreRaro"] = json!(error.exists() || golpe.is_some());
+            info["cierreDetalle"] = json!(golpe);
             if !crate::self_test() && error.exists() {
                 let _ = fs::rename(error, base()?.join("error-anterior.log"));
             }
@@ -229,6 +321,11 @@ fn desktop(app: AppHandle, op: &str, arg: Value) -> R {
             ))))
         }
         "start" => auto(arg == true),
+        "report" => Ok(json!(crate::vida::report_text())),
+        "autostartOn" => Ok(json!(autostart_on())),
+        "admin" => relaunch_admin(&app),
+        "legacy" => Ok(legacy_status()),
+        "legacyRemove" => legacy_remove(),
         "send" => report(arg),
         "capture" | "exe" | "import" => {
             let (title, ext) = match op {
@@ -309,9 +406,11 @@ fn desktop(app: AppHandle, op: &str, arg: Value) -> R {
                         "logs" => "logs",
                         _ => return Err("Carpeta inválida".into()),
                     };
-                    let dir = PathBuf::from(std::env::var_os("ProgramData").ok_or("ProgramData")?)
-                        .join("RetroLimpia")
-                        .join(folder);
+                    // La carpeta nueva; si está vacía y la versión 4 dejó algo, se abre la antigua
+                    let dir = crate::vida::data().join(folder);
+                    let old = crate::vida::legacy().join(folder);
+                    let empty = fs::read_dir(&dir).map_or(true, |mut d| d.next().is_none());
+                    let dir = if empty && old.is_dir() { old } else { dir };
                     fs::create_dir_all(&dir).map_err(err)?;
                     cmd.arg(dir);
                 }
@@ -340,6 +439,13 @@ fn desktop(app: AppHandle, op: &str, arg: Value) -> R {
                 }
                 "close" => win.close(),
                 "hide" => win.hide(),
+                "quit" => {
+                    if crate::busy() {
+                        return Err("Termina la operación en curso antes de salir.".into());
+                    }
+                    app.exit(0);
+                    Ok(())
+                }
                 _ => return Err("Acción inválida".into()),
             }
             .map_err(err)?;
@@ -364,6 +470,7 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     if crate::self_test() {
         return Ok(());
     }
+    crate::vida::start();
     use tauri::{
         menu::MenuBuilder,
         tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
@@ -393,8 +500,10 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
                 }
             }
             "quit" => {
-                if let Some(w) = a.get_webview_window("main") {
-                    let _ = w.close();
+                if crate::busy() {
+                    show(a);
+                } else {
+                    a.exit(0);
                 }
             }
             _ => {}

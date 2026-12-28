@@ -2,6 +2,31 @@
   "_info": "Notas de cada versión. Se muestran en RetroLimpia después de actualizarse y en la página de la versión en GitHub. REGLA: cada versión nueva añade aquí sus notas, en palabras sencillas.",
   "versiones": [
     {
+      "version": "6.0.5",
+      "es": [
+        "Modo Juego ya no se queda atascado: si al restaurar salía \"Restauración incompleta: archivo de estado\", era porque Windows no dejaba borrar un archivo guardado con permisos de administrador. Ahora RetroLimpia guarda sus datos en tu carpeta de usuario y termina la restauración aunque quede ese archivo antiguo. Gracias a quienes lo reportaron.",
+        "Retro ahora hace las tareas contigo: mete los programas en la trituradora al desinstalar, busca basura con la lupa, barre al limpiar, aprieta tornillos en Drivers y celebra cuando todo sale bien. Se queda quieto con el Modo ligero o si reduces las animaciones.",
+        "Nuevo recuadro \"Explícamelo fácil\" en cada sección: qué es, para qué sirve, cómo usarlo paso a paso, si es seguro y qué significan las palabras raras. Pensado para quien no sabe de informática.",
+        "Botón para reabrir RetroLimpia como administrador cuando una función lo necesita, sin tener que buscar el clic derecho.",
+        "Si tienes el inicio con Windows activado, la X te pregunta si esconder RetroLimpia en la bandeja (para que sigan las revisiones programadas) o salir del todo. Lo puedes cambiar en Ajustes.",
+        "En Ajustes puedes quitar la versión 4 antigua si quedó instalada después de pasar a la 6 (en algunos PCs ocupa más de 300 MB).",
+        "Los reportes vuelven a llevar el diagnóstico completo (aperturas, cierres inesperados, pasos lentos y actividad reciente), y el registro de actividad vuelve a guardarse. Así podemos arreglar los fallos mucho más rápido.",
+        "Detección de cierres inesperados: distingue si fue un apagado de Windows (incluido el inicio rápido) o un cierre real del programa.",
+        "Se borran solas las copias de recuperación de versiones anteriores (16 MB cada una) y otros restos de actualizaciones."
+      ],
+      "en": [
+        "Game Mode no longer gets stuck: if restoring showed \"Incomplete restore: state file\", it was because Windows would not let it delete a file saved with administrator rights. RetroLimpia now keeps its data in your user folder and finishes the restore even if that old file stays. Thanks to everyone who reported it.",
+        "Retro now does the jobs with you: it feeds programs to the shredder when uninstalling, searches for junk with a magnifier, sweeps when cleaning, tightens screws in Drivers and celebrates when everything goes well. It stays still in Light mode or if you reduce animations.",
+        "New \"Explain it simply\" box in every section: what it is, what it is for, how to use it step by step, whether it is safe and what the odd words mean. Made for people who are not into computers.",
+        "A button to reopen RetroLimpia as administrator when a feature needs it, without hunting for the right-click.",
+        "If Start with Windows is on, the X asks whether to hide RetroLimpia in the tray (so scheduled check-ups keep running) or quit completely. You can change it in Settings.",
+        "In Settings you can remove the old version 4 if it stayed installed after moving to 6 (on some PCs it takes over 300 MB).",
+        "Reports include the full diagnostics again (launches, unexpected closes, slow steps and recent activity), and the activity log is saved again. This helps us fix bugs much faster.",
+        "Unexpected close detection: it tells a Windows shutdown (including fast startup) apart from a real crash of the program.",
+        "Recovery copies from previous versions (16 MB each) and other update leftovers are cleaned up automatically."
+      ]
+    },
+    {
       "version": "6.0.0",
       "es": [
         "Después de muchas noches de trabajo, reconstruí el motor con Rust y renové la interfaz con Tauri.",

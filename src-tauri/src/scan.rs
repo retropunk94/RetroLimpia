@@ -145,7 +145,7 @@ fn scan_sync(days: u64) -> Result<Value, String> {
     let _lock = LOCK.try_lock().map_err(|_| "Hay otra operación activa")?;
     CANCEL.store(false, Ordering::Relaxed);
     let epoch = EPOCH.fetch_add(1, Ordering::SeqCst) + 1;
-    PLAN.lock().unwrap().clear();
+    crate::vida::lock(&PLAN).clear();
     let t = Instant::now();
     let mut plan = vec![];
     let mut groups = vec![];
@@ -170,7 +170,7 @@ fn scan_sync(days: u64) -> Result<Value, String> {
         groups.push(g)
     }
     plan.sort_unstable_by_key(|f| std::cmp::Reverse(f.len));
-    *PLAN.lock().unwrap() = plan;
+    *crate::vida::lock(&PLAN) = plan;
     Ok(json!({"groups":groups,"ms":t.elapsed().as_millis(),"epoch":epoch}))
 }
 fn old_enough(f: &Item, days: u64) -> bool {
@@ -186,7 +186,7 @@ fn validate(epoch: u64) -> Result<(), String> {
 pub fn preview(epoch: u64, ids: Vec<usize>, offset: usize, query: String) -> Result<Value, String> {
     let _guard = LOCK.try_lock().map_err(|_| "Hay otra operación activa")?;
     validate(epoch)?;
-    let plan = PLAN.lock().unwrap();
+    let plan = crate::vida::lock(&PLAN);
     let needle = query.trim().to_lowercase();
     let mut rows = vec![];
     let mut count = 0;
@@ -219,7 +219,7 @@ pub async fn recycle(epoch: u64, ids: Vec<usize>, excluded: Vec<usize>) -> Resul
         EPOCH.fetch_add(1, Ordering::SeqCst);
         CANCEL.store(false, Ordering::Relaxed);
         let excluded: std::collections::HashSet<usize> = excluded.into_iter().collect();
-        let plan = std::mem::take(&mut *PLAN.lock().unwrap());
+        let plan = std::mem::take(&mut *crate::vida::lock(&PLAN));
         let (mut ok, mut skipped, mut bytes) = (0, 0, 0u64);
         let mut cancelled = 0;
         let mut receipt = crate::restore::Receipt::new()?;
@@ -318,7 +318,7 @@ fn paginated_preview_and_readonly_smoke() {
     assert_ne!(later["epoch"], epoch);
     assert!(preview(epoch, vec![0], 0, String::new()).is_err());
     assert!(tauri::async_runtime::block_on(scan(1)).is_err());
-    let mut plan = PLAN.lock().unwrap();
+    let mut plan = crate::vida::lock(&PLAN);
     let test_epoch = EPOCH.fetch_add(1, Ordering::SeqCst) + 1;
     *plan = (0..91)
         .map(|i| Item {
@@ -336,7 +336,7 @@ fn paginated_preview_and_readonly_smoke() {
         preview(test_epoch, vec![1], 0, "".into()).unwrap()["count"],
         0
     );
-    PLAN.lock().unwrap().clear();
+    crate::vida::lock(&PLAN).clear();
 }
 
 pub(crate) fn roots() -> Result<Vec<(&'static str, Vec<PathBuf>)>, String> {

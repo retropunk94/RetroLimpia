@@ -69,7 +69,12 @@ function progressHTML() {
   return `<div class="progress-card" data-task-progress><div class="msg"><span><b>${esc(b.label)}</b>${b.msg ? ' · ' + esc(b.msg) : ''}</span><span class="eta">${pct ? (b.detail?.estimated ? '≈ ' : '') + pct + '%' : L('En curso','In progress')}</span></div>
   <div class="prow"><div role="progressbar" aria-label="${esc(b.label)}" ${pct ? 'aria-valuenow="' + pct + '"' : ''} class="pbar ${pct ? '' : 'indet'}"><i style="width:${pct}%"></i></div>
   <button class="btn small danger" data-act="cancel" ${S.cancelRequested ? 'disabled' : ''}>${S.cancelRequested ? L('Cancelando...', 'Cancelling...') : L('Cancelar', 'Cancel')}</button></div>
-  <div class="meta">${esc(details)}</div><div class="meta">${activityText(b.start, b.ultimo)}</div></div>`;
+  <div class="meta">${esc(details)}</div><div class="meta">${activityText(b.start, b.ultimo)}</div>${escenaTarea(b)}</div>`;
+}
+// Retro haciendo la tarea (elegida por el nombre de la tarea). Se dibuja una vez: updateProgressOnly no la toca.
+function escenaTarea(b) {
+  if (!window.rlEscena || modoMascota() === 'off') return '';
+  return window.rlEscena.html(b.escena || [b.script, b.label].filter(Boolean).join(' '));
 }
 function updateProgressOnly() {
   const card = document.querySelector('[data-task-progress]');

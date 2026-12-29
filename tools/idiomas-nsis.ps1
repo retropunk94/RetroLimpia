@@ -1,12 +1,14 @@
+param([ValidateSet('x64','x86','arm64')][string[]]$Arquitecturas=@('x64','x86','arm64'))
 # Tras generar los instaladores con Tauri y verificar los ejecutables en dist/qa/verify-*.
 $ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot/.."
 $root=$PWD.Path
-$jobs=foreach($arch in 'x64','x86','arm64'){
+$v=(Get-Content src-tauri/tauri.conf.json -Raw|ConvertFrom-Json).version
+$jobs=foreach($arch in $Arquitecturas){
  $rel=@{x64='';x86='i686-pc-windows-msvc/';arm64='aarch64-pc-windows-msvc/'}[$arch]
  foreach($base in 'src-tauri/target','dist/qa/offline51'){
   $dir=(Resolve-Path "$base/$($rel)release").Path
-  [PSCustomObject]@{dir=$dir;arch=$arch;root=$root}
+  [PSCustomObject]@{dir=$dir;arch=$arch;root=$root;v=$v}
  }
 }
 $jobs|ForEach-Object -Parallel {
@@ -14,6 +16,7 @@ $jobs|ForEach-Object -Parallel {
  $arch=$_.arch
  $dir=$_.dir
  $root=$_.root
+ $ver=$_.v
  Set-Location "$dir/nsis/$arch"
  $src=(Resolve-Path "$root/dist/qa/verify-$arch/retrolimpia-next.exe").Path
  $nsi=Get-Content installer.nsi -Raw
@@ -56,7 +59,7 @@ $jobs|ForEach-Object -Parallel {
  $nsi|Set-Content entrega.nsi -Encoding utf8BOM
  & "$env:LOCALAPPDATA/tauri/NSIS-3.13/makensis.exe" /V2 entrega.nsi > compilacion.log 2>&1
  if($LASTEXITCODE -or (Select-String 'warning 6040' compilacion.log)){throw "Error NSIS $dir"}
- $installer=Get-ChildItem "$dir/bundle/nsis" -Filter "*_6.0.5_$($arch)-setup.exe"
+ $installer=Get-ChildItem "$dir/bundle/nsis" -Filter "*_$($ver)_$($arch)-setup.exe"
  Copy-Item nsis-output.exe $installer.FullName
  "OK $dir"
 } -ThrottleLimit 3

@@ -1,6 +1,6 @@
 # RetroLimpia 6 · Rust y Tauri
 
-[**Descargar RetroLimpia 6.0.5 para Windows x64**](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.5/RetroLimpia-6.0.5-x64-setup.exe) · [x86](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.5/RetroLimpia-6.0.5-x86-setup.exe) · [ARM64](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.5/RetroLimpia-6.0.5-arm64-setup.exe) · [Página oficial](https://retropunk94.github.io/RetroLimpia/)
+[**Descargar RetroLimpia 6.0.5 para Windows x64**](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.5/RetroLimpia-6.0.5-x64-setup.exe) · [x86](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.5/RetroLimpia-6.0.5-x86-setup.exe) · [ARM64 (6.0.4)](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.4/RetroLimpia-6.0.4-arm64-setup.exe) · [Página oficial](https://retropunk94.github.io/RetroLimpia/)
 
 **Novedades de la 6.0.5** · Segunda vida para PCs viejitos o lentos (mejoras seguras con vuelta atrás) y el botón «Mi PC va lento AHORA». Desinstalar borra los rastros escondidos, «Acabo de formatear» tiene perfiles, diseño Grafito neón, cursor Retro y casi cero consumo minimizado.
 

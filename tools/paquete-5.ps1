@@ -1,3 +1,4 @@
+param([ValidateSet('x64','x86','arm64')][string[]]$Arquitecturas=@('x64','x86','arm64'))
 # Ejecutar desde PowerShell 7 después de compilar las tres variantes con Tauri.
 $ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot/.."
@@ -5,7 +6,7 @@ $v=(Get-Content src-tauri/tauri.conf.json -Raw|ConvertFrom-Json).version
 $out="dist/$v"
 [IO.Directory]::CreateDirectory((Join-Path $PWD $out))|Out-Null
 $manifest=[ordered]@{version=$v;notes='Segunda vida para PCs viejitos o lentos, Mi PC va lento AHORA, desinstalación sin rastros, perfiles al formatear, diseño Grafito neón y casi cero consumo minimizado.';pub_date=[DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ');platforms=[ordered]@{}}
-foreach($entry in @(@('x64','x86_64','',0x8664),@('x86','i686','i686-pc-windows-msvc/',0x14c),@('arm64','aarch64','aarch64-pc-windows-msvc/',0xaa64))){
+foreach($entry in @(@('x64','x86_64','',0x8664),@('x86','i686','i686-pc-windows-msvc/',0x14c),@('arm64','aarch64','aarch64-pc-windows-msvc/',0xaa64))|Where-Object {$_[0] -in $Arquitecturas}){
  $arch,$platform,$folder,$machine=$entry
  $dir="src-tauri/target/"+$folder+"release"
 
@@ -31,7 +32,7 @@ foreach($entry in @(@('x64','x86_64','',0x8664),@('x86','i686','i686-pc-windows-
  $manifest.platforms["windows-$platform"]=@{signature=(Get-Content "$file.sig" -Raw).Trim();url="https://github.com/retropunk94/RetroLimpia/releases/download/v$v/$name-setup.exe"}
  Write-Output "Comprobados instalador, arquitectura y firma de $arch"
 }
-$manifest|ConvertTo-Json -Depth 6|Set-Content "$out/latest.json" -Encoding utf8
+[IO.File]::WriteAllText((Join-Path $PWD "$out/latest.json"),($manifest|ConvertTo-Json -Depth 6),[Text.UTF8Encoding]::new($false))
 Copy-Item LICENSE,ui/fonts/OFL-audiowide.txt,VERIFICACION-6.md -Destination $out
 & python -X utf8 tools/distribucion.py
 if ($LASTEXITCODE){throw "No se pudieron verificar los archivos"}

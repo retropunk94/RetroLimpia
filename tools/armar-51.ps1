@@ -1,10 +1,11 @@
-# PowerShell 7. Empaquetar las tres variantes generadas por la CLI de Tauri.
+# PowerShell 7. Empaquetar las variantes generadas por la CLI de Tauri (por defecto, las tres).
+param([ValidateSet('x64','x86','arm64')][string[]]$Arquitecturas=@('x64','x86','arm64'))
 $ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot/.."
 $v=(Get-Content src-tauri/tauri.conf.json -Raw|ConvertFrom-Json).version
 $root=$PWD.Path
 [IO.Directory]::CreateDirectory((Join-Path $root "dist/$v"))|Out-Null
-foreach($arch in 'x64','x86','arm64'){
+foreach($arch in $Arquitecturas){
  $rel=@{x64='';x86='i686-pc-windows-msvc/';arm64='aarch64-pc-windows-msvc/'}[$arch]
  $src="src-tauri/target/$($rel)release"
  $app=(Resolve-Path "$src/retrolimpia-next.exe").Path
@@ -29,11 +30,11 @@ foreach($arch in 'x64','x86','arm64'){
  $template|Set-Content "$folder/installer.nsi" -Encoding utf8BOM
  Copy-Item $installer.FullName "$dir/bundle/nsis/$($installer.Name)"
 }
-& ./tools/idiomas-nsis.ps1
-foreach($arch in 'x64','x86','arm64'){
+& ./tools/idiomas-nsis.ps1 -Arquitecturas $Arquitecturas
+foreach($arch in $Arquitecturas){
  $rel=@{x64='';x86='i686-pc-windows-msvc/';arm64='aarch64-pc-windows-msvc/'}[$arch]
  $dir="dist/qa/offline51/$($rel)release"
  Copy-Item "$dir/nsis/$arch/entrega.nsi" "$dir/nsis/$arch/installer.nsi"
  & ./tools/verificar-offline.ps1 $arch
 }
-& ./tools/paquete-5.ps1
+& ./tools/paquete-5.ps1 -Arquitecturas $Arquitecturas

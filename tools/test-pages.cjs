@@ -11,7 +11,9 @@ assert.equal(meta.softwareVersion, version);
 assert.equal(meta.downloadUrl, exe);
 assert.ok(doc.querySelectorAll("[data-descarga]").length >= 2);
 for (const a of doc.querySelectorAll("[data-descarga]")) assert.equal(a.href,exe);
-for (const arch of ["x64","x86","arm64"]) assert.ok(doc.querySelector('a[href="'+root+arch+'-setup.exe"]'));
+for (const arch of ["x64","x86"]) assert.ok(doc.querySelector('a[href="'+root+arch+'-setup.exe"]'));
+// ARM64 puede quedarse en una versión 6 anterior mientras no haya herramientas para compilarla.
+assert.ok([...doc.querySelectorAll('a[href*="-arm64-setup.exe"]')].some(a=>/\/download\/v6\.\d+\.\d+\/RetroLimpia-6\.\d+\.\d+-arm64-setup\.exe$/.test(a.href)));
 for (const a of doc.querySelectorAll('a[href^="#"]')) if (a.hash) assert.ok(doc.getElementById(a.hash.slice(1)),a.hash);
 for (const img of doc.images) assert.ok(fs.existsSync("docs/"+img.getAttribute("src")),img.src);
 assert.ok(!html.includes('RetroLimpia-Instalador-'));

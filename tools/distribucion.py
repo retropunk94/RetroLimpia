@@ -17,6 +17,7 @@ release=json.loads((out/'latest.json').read_text('utf8'))
 if release['version']!=version: raise ValueError('Versión distinta')
 portable=[]
 for platform,arch in [('x86_64','x64'),('i686','x86'),('aarch64','arm64')]:
+    if 'windows-'+platform not in release['platforms']: continue
     pkg=f'{name}-{arch}-setup.exe'
     entry=release['platforms']['windows-'+platform]
     url=f'https://github.com/retropunk94/RetroLimpia/releases/download/v{version}/{pkg}'

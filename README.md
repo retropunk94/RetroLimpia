@@ -1,14 +1,14 @@
 # RetroLimpia 6 · Rust y Tauri
 
-[**Descargar RetroLimpia 6.0.4 para Windows x64**](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.4/RetroLimpia-6.0.4-x64-setup.exe) · [x86](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.4/RetroLimpia-6.0.4-x86-setup.exe) · [ARM64](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.4/RetroLimpia-6.0.4-arm64-setup.exe) · [Página oficial](https://retropunk94.github.io/RetroLimpia/)
+[**Descargar RetroLimpia 6.0.5 para Windows x64**](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.5/RetroLimpia-6.0.5-x64-setup.exe) · [x86](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.5/RetroLimpia-6.0.5-x86-setup.exe) · [ARM64](https://github.com/retropunk94/RetroLimpia/releases/download/v6.0.5/RetroLimpia-6.0.5-arm64-setup.exe) · [Página oficial](https://retropunk94.github.io/RetroLimpia/)
 
-**Novedades de la 6.0.4** · Modo Juego ya no interrumpe servicios de Windows. Las sesiones anteriores permiten reintentar los servicios por separado. Drivers añade orientación para el código 10.
+**Novedades de la 6.0.5** · Segunda vida para PCs viejitos o lentos (mejoras seguras con vuelta atrás) y el botón «Mi PC va lento AHORA». Desinstalar borra los rastros escondidos, «Acabo de formatear» tiene perfiles, diseño Grafito neón, cursor Retro y casi cero consumo minimizado.
 
-Si BITS impide salir del Modo Juego de la 6.0.3, cierra la aplicación, instala la 6.0.4 encima sin desinstalar y usa Restauración de emergencia.
+Si BITS impide salir del Modo Juego de la 6.0.3, cierra la aplicación, instala la versión más reciente encima sin desinstalar y usa Restauración de emergencia.
 
 Desde la 6.0.0 o 6.0.1, abre Ajustes, pulsa Buscar actualizaciones y confirma la instalación una vez. A partir de la 6.0.2, las instalaciones compatibles descargan las novedades en segundo plano y se reinician tras un minuto sin actividad en la aplicación, sin tareas ni modo juego. Puedes desactivar Actualizaciones automáticas en Ajustes. Se respeta la desactivación anterior.
 
-**Si tienes la 4.0.15**, ábrela con Internet y deja que termine la cuenta atrás. La 4.0.16 es el puente que instala la 6.0.4 e importa tus ajustes compatibles. No desinstales la 4 ni ejecutes el puente a mano. Las tareas, juegos y avisos pendientes pueden aplazar la actualización.
+**Si tienes la 4.0.15**, ábrela con Internet y deja que termine la cuenta atrás. La 4.0.16 es el puente que instala la 6 e importa tus ajustes compatibles; después la 6 se pone al día sola con la versión más reciente. No desinstales la 4 ni ejecutes el puente a mano. Las tareas, juegos y avisos pendientes pueden aplazar la actualización.
 
 RetroLimpia 6 incluye mapa de espacio, búsqueda de duplicados, comparación de rendimiento, seis temas y cinco perfiles. Retro te guía por las novedades. [Guía y pruebas](VERIFICACION-6.md) · [Comunidad](https://discord.gg/55zDGujkgU)
 

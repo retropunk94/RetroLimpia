@@ -56,7 +56,8 @@ fn signed_round_trip() {
         match mode {
             "same" => manifest["version"] = "6.0.3".into(),
             "older" => manifest["version"] = "4.0.15".into(),
-            "version" => manifest["version"] = "6.0.5".into(),
+            // Una versión distinta a la firmada, sea cual sea la publicada.
+            "version" => manifest["version"] = "6.99.0".into(),
             _ => {}
         }
         let mut payload = data.clone();

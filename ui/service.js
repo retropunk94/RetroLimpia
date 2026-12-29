@@ -577,11 +577,11 @@
         log: clean(r.log),
       }),
   };
+  if (!window.__TAURI__.core.Channel) return;
   // Minimizado o escondido en la bandeja: se pide a Windows que RetroLimpia use la mínima memoria
   document.addEventListener("visibilitychange", () => {
     window.__TAURI__.core.invoke("desk", { op: "memoria", arg: document.hidden }).catch(() => {});
   });
-  if (!window.__TAURI__.core.Channel) return;
   ready.then(() => {
     if (!test) {
       for(const type of ["keydown","pointerdown","pointermove","wheel","input"]) document.addEventListener(type,()=>{lastInput=Date.now()},{passive:true,capture:true});

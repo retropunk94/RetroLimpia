@@ -17,7 +17,7 @@ function Smoke($v,$params='--autoprueba'){
  if(Test-Path $file){Move-Item $file "$work\$([guid]::NewGuid()).json"}
  RunLab $app $params 100
  $r=Get-Content $file -Raw|ConvertFrom-Json
- if(!$r.ok -or $r.version -ne $v -or ($v -eq '6.0.5' -and $r.checks.Count -ne 63)){throw 'smoke failed'}
+ if(!$r.ok -or $r.version -ne $v -or ($v -eq '6.0.6' -and $r.checks.Count -ne 63)){throw 'smoke failed'}
  Report "PASS $v $params checks=$($r.checks.Count)"
 }
 function RemoveLabApp{
@@ -78,23 +78,23 @@ try{
  Smoke '6.0.3'
  Set-Content "$base\lab.txt" 'preserve'
  $env:RL_FEED=$PSScriptRoot
- $env:RL_VM_UPDATE='6.0.5'
+ $env:RL_VM_UPDATE='6.0.6'
  Report 'Tauri install'
  try{
  RunLab "$PSScriptRoot\plugin.exe" 'signed_round_trip --ignored --nocapture'
- for($i=0;$i -lt 90;$i++){if((VersionNow) -eq '6.0.5' -and !(Test-Path "$base\actualizacion-pendiente.txt")){break};Start-Sleep 1}
+ for($i=0;$i -lt 90;$i++){if((VersionNow) -eq '6.0.6' -and !(Test-Path "$base\actualizacion-pendiente.txt")){break};Start-Sleep 1}
  Report "plugin version $(VersionNow) receiptPending=$(Test-Path "$base\actualizacion-pendiente.txt")"
  }catch{Report "FAIL plugin $_"}
  $proc=Get-Process retrolimpia-next -ErrorAction SilentlyContinue
  if(!$proc -or (Test-Path "$base\actualizacion-pendiente.txt")){throw "no relaunch or no receipt"};if($proc){Report 'PASS relaunched';[void]$proc.CloseMainWindow();if(!$proc.WaitForExit(15000)){throw 'close failed'}}
- if((VersionNow) -ne '6.0.5'){throw 'upgrade failed'}; if((Get-FileHash $app).Hash -ne (Get-FileHash "$PSScriptRoot\new.exe").Hash){throw 'app hash'}
+ if((VersionNow) -ne '6.0.6'){throw 'upgrade failed'}; if((Get-FileHash $app).Hash -ne (Get-FileHash "$PSScriptRoot\new.exe").Hash){throw 'app hash'}
  if((Get-Content "$base\lab.txt") -ne 'preserve'){throw 'state'}
  if((Get-ItemProperty $key).DisplayName -ne 'RetroLimpia 6'){throw 'branding'}
  $desktop=[Environment]::GetFolderPath('Desktop')
  if(Test-Path "$desktop\RetroLimpia 5.lnk"){throw 'old shortcut'}
  Report 'PASS hash and state, DisplayName and shortcut check'
- Smoke '6.0.5'
- Smoke '6.0.5' '--autoprueba --compacta --graficos-basicos'
+ Smoke '6.0.6'
+ Smoke '6.0.6' '--autoprueba --compacta --graficos-basicos'
  RemoveLabApp
 
  Report 'manual repair over installed 6.0.3 with stale game state'
@@ -105,16 +105,16 @@ try{
  if(Test-Path $file){throw 'dirty game profile'}
  @{activo=$true;desde=(Get-Date).ToString('o');servicios=@('bits');reg=@();prioridades=@();intensidad='atope'}|ConvertTo-Json|Set-Content $file -Encoding UTF8
  $hash=(Get-FileHash $file).Hash
- $setup=Get-ChildItem D:\RetroLimpia-6.0.5-*-setup.exe|Select-Object -First 1
+ $setup=Get-ChildItem D:\RetroLimpia-6.0.6-*-setup.exe|Select-Object -First 1
  RunLab $setup.FullName '/S'
- if((VersionNow) -ne '6.0.5' -or $hash -ne (Get-FileHash $file).Hash){throw 'overinstall'}
+ if((VersionNow) -ne '6.0.6' -or $hash -ne (Get-FileHash $file).Hash){throw 'overinstall'}
  $r=ModuleResult D:\modojuego.ps1 @{accion='restaurar';reabrir=$false}
  if(!$r.ok -or (Test-Path $file)){throw 'overinstall restore'}
  Report 'PASS direct repair with existing 6.0.3 state'
  RemoveLabApp
  Report 'offline package'
  RunLab "$PSScriptRoot\offline.exe" '/S'
- Smoke '6.0.5'
+ Smoke '6.0.6'
  RemoveLabApp
  Report 'DONE'
 }catch{Report "FAIL $_ $($_.InvocationInfo.ScriptLineNumber)"}finally{$port.Close()}

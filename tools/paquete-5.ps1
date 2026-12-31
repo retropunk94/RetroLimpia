@@ -5,7 +5,7 @@ Set-Location "$PSScriptRoot/.."
 $v=(Get-Content src-tauri/tauri.conf.json -Raw|ConvertFrom-Json).version
 $out="dist/$v"
 [IO.Directory]::CreateDirectory((Join-Path $PWD $out))|Out-Null
-$manifest=[ordered]@{version=$v;notes='Segunda vida para PCs viejitos o lentos, Mi PC va lento AHORA, desinstalación sin rastros, perfiles al formatear, diseño Grafito neón y casi cero consumo minimizado.';pub_date=[DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ');platforms=[ordered]@{}}
+$manifest=[ordered]@{version=$v;notes='Actualizar todo ya no instala BIOS ni firmware, cerrar procesos no congela RetroLimpia y el punto de restauración tiene un límite de espera.';pub_date=[DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ');platforms=[ordered]@{}}
 foreach($entry in @(@('x64','x86_64','',0x8664),@('x86','i686','i686-pc-windows-msvc/',0x14c),@('arm64','aarch64','aarch64-pc-windows-msvc/',0xaa64))|Where-Object {$_[0] -in $Arquitecturas}){
  $arch,$platform,$folder,$machine=$entry
  $dir="src-tauri/target/"+$folder+"release"

@@ -2,6 +2,21 @@
   "_info": "Notas de cada versión. Se muestran en RetroLimpia después de actualizarse y en la página de la versión en GitHub. REGLA: cada versión nueva añade aquí sus notas, en palabras sencillas.",
   "versiones": [
     {
+      "version": "6.0.6",
+      "es": [
+        "\"Actualizar todo\" ya no instala actualizaciones de BIOS o firmware: si una se corta a medias el PC puede no volver a arrancar. Ahora aparecen aparte, para hacerlas con la herramienta del fabricante.",
+        "Cerrar procesos (o usar \"Mi PC va lento AHORA\") ya no puede congelar RetroLimpia: los procesos que usa la propia aplicación, como su Microsoft Edge WebView2, ya no salen en la lista.",
+        "Crear el punto de restauración ya no se queda esperando para siempre si Windows se atasca: como mucho espera 3 minutos y sigue. Si RetroLimpia no está abierta como administrador, te lo dice claro en vez de \"Acceso denegado\".",
+        "Gracias a quienes lo reportaron."
+      ],
+      "en": [
+        "\"Update all\" no longer installs BIOS or firmware updates: if one is interrupted the PC may not boot. They are now listed separately, to be done with the manufacturer's tool.",
+        "Closing processes (or using \"My PC is slow NOW\") can no longer freeze RetroLimpia: the processes the app itself uses, like its Microsoft Edge WebView2, are no longer listed.",
+        "Creating the restore point no longer waits forever if Windows gets stuck: it waits 3 minutes at most and continues. If RetroLimpia is not running as administrator, it tells you clearly instead of \"Access denied\".",
+        "Thanks to everyone who reported it."
+      ]
+    },
+    {
       "version": "6.0.5",
       "es": [
         "Nueva sección Segunda vida: para PCs viejitos o que van lentos. Mira qué tiene tu PC (memoria, tipo de disco, procesador) y te explica qué lo frena. Luego aplica mejoras seguras, una a una y con vuelta atrás: animaciones, transparencias, apps en segundo plano, widgets, energía, disco y más. Lo que recomienda depende de tu equipo.",

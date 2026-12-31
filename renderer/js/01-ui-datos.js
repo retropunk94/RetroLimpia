@@ -183,7 +183,8 @@ async function loadUpdates() {
   const r = obj(await rl.run('actualizaciones', { accion: 'buscar' }));
   const solos = { ...(S.settings.wgSolos || {}) }, okAntes = S.settings.wgOk || {};
   let cambio = false;
-  for (const app of arr(r.apps)) if (/^(ElectronicArts\.|EA\.Desktop|EA\.EAapp)/i.test(app.id)||/^(EA (app|play|desktop)|Electronic Arts)/i.test(app.nombre)) solos[app.id]=app.nombre;
+  // EA y la BIOS/firmware se actualizan solo con la herramienta del fabricante (la BIOS a medias puede dejar el PC sin arrancar)
+  for (const app of arr(r.apps)) if (/^(ElectronicArts\.|EA\.Desktop|EA\.EAapp)/i.test(app.id)||/(^|\.)(bios|uefi|firmware)(\.|$)/i.test(app.id)||/^(EA (app|play|desktop)|Electronic Arts)/i.test(app.nombre)||/\b(BIOS|UEFI|firmware)\b/i.test(app.nombre)) solos[app.id]=app.nombre;
   // Si winget ya dijo "actualizado" a esa misma versión y vuelve a ofrecerla, es que el programa se actualiza solo (p. ej. G HUB)
   for (const a of arr(r.apps)) if (!solos[a.id] && okAntes[a.id] && okAntes[a.id] === a.nueva) { solos[a.id] = a.nombre || a.id; cambio = true; }
   if (cambio) S.settings = await rl.setSettings({ wgSolos: solos });
@@ -290,7 +291,12 @@ async function restorePoint(motivo) {
   if (!S.settings.puntoRestauracion) return true;
   S.busy && (S.busy.msg = L('Creando punto de restauración...', 'Creating restore point...'));
   const r = await rl.run('restauracion', { accion: 'crear', motivo });
-  if (!r.ok) toast(L('No se pudo crear el punto de restauración (puede que esté desactivado en Windows). Seguimos: todo va a la cuarentena igualmente.', 'Could not create a restore point (it may be disabled). Continuing: everything still goes to quarantine.'), 'err');
+  if (!r.ok) {
+    const m = r.mensaje === 'sin-admin' ? L('Para crear puntos de restauración hay que abrir RetroLimpia como administrador.', 'To create restore points, open RetroLimpia as administrator.')
+      : r.mensaje === 'tiempo' ? L('Windows tardó demasiado en crear el punto de restauración.', 'Windows took too long to create the restore point.')
+      : L('No se pudo crear el punto de restauración (puede que esté desactivado en Windows).', 'Could not create a restore point (it may be disabled).');
+    toast(m + ' ' + L('Seguimos: todo va a la cuarentena igualmente.', 'Continuing: everything still goes to quarantine.'), 'err');
+  }
   return true;
 }
 

@@ -10,6 +10,15 @@ $criticos = @('System', 'Idle', 'Registry', 'smss', 'csrss', 'wininit', 'winlogo
               'svchost', 'fontdrvhost', 'dwm', 'Memory Compression', 'Secure System', 'MsMpEng', 'SecurityHealthService',
               'spoolsv', 'audiodg', 'conhost', 'sihost', 'ctfmon', 'RuntimeBroker', 'powershell', 'RetroLimpia')
 
+# Procesos de la propia RetroLimpia (su ventana usa Microsoft Edge WebView2): cerrarlos congela la app.
+function Get-Propios {
+    $todos = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, Name -ErrorAction SilentlyContinue)
+    $ids = New-Object System.Collections.Generic.HashSet[int]
+    foreach ($x in $todos) { if ([string]$x.Name -like 'retrolimpia*') { [void]$ids.Add([int]$x.ProcessId) } }
+    do { $antes = $ids.Count; foreach ($x in $todos) { if ($ids.Contains([int]$x.ParentProcessId)) { [void]$ids.Add([int]$x.ProcessId) } } } while ($ids.Count -ne $antes)
+    return ,$ids
+}
+
 switch ($p.accion) {
     'listar' {
         $cores = [Environment]::ProcessorCount
@@ -17,7 +26,8 @@ switch ($p.accion) {
         foreach ($pr in (Get-Process -ErrorAction SilentlyContinue)) { try { $first[$pr.Id] = $pr.TotalProcessorTime.TotalMilliseconds } catch {} }
         $sw = [Diagnostics.Stopwatch]::StartNew()
         Start-Sleep -Milliseconds 900
-        $procs = @(Get-Process -ErrorAction SilentlyContinue)
+        $propios = Get-Propios
+        $procs = @(Get-Process -ErrorAction SilentlyContinue | Where-Object { -not $propios.Contains($_.Id) })
         $elapsed = $sw.Elapsed.TotalMilliseconds
 
         # Agrupados por nombre (Chrome abre 30 procesos: se ven como uno solo)
@@ -56,10 +66,11 @@ switch ($p.accion) {
     'terminar' {
         if ($criticos -contains [string]$p.nombre) { Send-Result @{ ok = $false; mensaje = 'Proceso del sistema protegido' }; return }
         $ok = 0; $bad = 0
+        $propios = Get-Propios
         foreach ($id in @($p.pids)) {
             try {
                 $pr = Get-Process -Id ([int]$id) -ErrorAction Stop
-                if ($pr.ProcessName -ne [string]$p.nombre -or $pr.ProcessName -like "retrolimpia*" -or $criticos -contains $pr.ProcessName) { $bad++; continue }
+                if ($pr.ProcessName -ne [string]$p.nombre -or $propios.Contains($pr.Id) -or $criticos -contains $pr.ProcessName) { $bad++; continue }
                 Stop-Process -Id ([int]$id) -Force -ErrorAction Stop; $ok++
             } catch { $bad++ }
         }

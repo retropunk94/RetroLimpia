@@ -207,7 +207,8 @@ switch ($p.accion) {
         foreach ($id in $ids) {
             $n++
             Send-Progress ([int](100 * ($n - 1) / [Math]::Max(1, $ids.Count))) ("($n/$($ids.Count)) Actualizando $id...") ("($n/$($ids.Count)) Updating $id...")
-            if ($id -match '^(ElectronicArts\.|EA\.Desktop|EA\.EAapp)' -or $id -notmatch '^[a-z0-9][a-z0-9.+_-]+$') {
+            # BIOS y firmware: un corte de luz a mitad puede dejar el PC sin arrancar. Solo con la herramienta del fabricante.
+            if ($id -match '^(ElectronicArts\.|EA\.Desktop|EA\.EAapp)' -or $id -match '(^|\.)(bios|uefi|firmware)(\.|$)' -or $id -notmatch '^[a-z0-9][a-z0-9.+_-]+$') {
                 $results.Add(@{ id = $id; ok = $false; mensaje = 'Usa el actualizador del fabricante.' }); continue
             }
             $null = & $wg upgrade --id $id -e @common 2>&1
